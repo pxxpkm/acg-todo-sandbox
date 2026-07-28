@@ -17,7 +17,7 @@ class ContinueItemBadges {
     DateTime? now,
     DeadlineService deadline = const DeadlineService(),
   }) {
-    final info = deadline.analyze(item);
+    final info = deadline.analyze(item, now: now);
     ContinueRisk? risk;
     switch (info.status) {
       case DeadlineStatus.overdue:

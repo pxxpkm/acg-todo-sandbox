@@ -1,9 +1,9 @@
 ﻿# HANDOFF.md — ACG To-Do（給下一個零上下文會話）
 
-> **最後更新**：2026-07-26（Deploy A+B：Cloudflare Pages + /proxy Function）  
-> **專案路徑**：`C:\todo\acg_todo\` · **Git root**：`C:\todo`  
+> **最後更新**：2026-07-28（倉庫執整 + v1.1.0；上次：2026-07-26 Deploy A+B）  
+> **專案路徑**：原址 `C:\todo\acg_todo\` · **Git root**：`C:\todo`（以實際 checkout 為準，可能係 copy）  
 > **Flutter**：3.x · Dart 3.x · 以 **Flutter Web** 為主  
-> **文件優先**：本 HANDOFF + `lib/` 真相；`AGENTS.md` 有過時（舊 dark/Supabase 全量）部分
+> **文件優先**：本 HANDOFF + `lib/` 真相；`AGENTS.md` 已對齊現況（2026-07-28 起），`TODO.md`/`CLAUDE.md` 僅歷史參考
 
 ---
 
@@ -153,7 +153,7 @@
 | **S3.3 通知上 SQLite** | ✅ 事件表 + prefs 進 settings.bundle；Hive 可遷移 |
 | **S3.4 Bangumi token 上磁碟** | ✅ opt-in（設定「Token 存到磁碟庫」→ settings.bangumi_auth） |
 | **主頁 pin 雙欄 board** | **有意拿掉**（改 chip + 接下來）；若用戶要回雙欄需還原 |
-| **AGENTS.md** | 仍寫 dark / 全量 Supabase，勿當真相 |
+| **AGENTS.md** | ✅ 已對齊現況（paper + SQLite + adapters）；`TODO.md`/`CLAUDE.md` 已加歷史標記 |
 | **工作區是否已 `flutter build web`** | 改 UI 後若走 8080 **必須 rebuild** 才看得到 |
 
 ### 最近意圖（已執行）
@@ -266,8 +266,8 @@ npx wrangler pages deploy build/web --project-name=acg-todo
 
 ## 8. 給新 Agent 的第一句建議
 
-> 讀完本 HANDOFF §0–§5。先 `git status` 與 `flutter test`。用戶正式環境是 **8080 + library.db**。主頁是**沉浸大海報 + 今日進度角標 + 接下來**；收藏頁與通知上 SQLite 未做。改 UI 後記得 **flutter build web**。不要用 AGENTS 的 dark 主題當現況。
+> 讀完本 HANDOFF §0–§5。先 `git status` 與 `flutter test`。用戶正式環境是 **8080 + library.db**。主頁是**沉浸大海報 + 今日進度角標 + 接下來**；收藏頁與通知上 SQLite 已完成（§3）。改 UI 後記得 **flutter build web**。AGENTS.md 已對齊現況（paper 淺色），勿再當佢過時。
 
 ---
 
-*本文件由 2026-07-17 會話結束時寫入，供完全無上下文的下一會話接手。*
+*本文件初版由 2026-07-17 會話結束時寫入；2026-07-26、2026-07-28 續有更新，供完全無上下文的下一會話接手。*

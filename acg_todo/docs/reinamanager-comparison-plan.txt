@@ -1,0 +1,166 @@
+對照 ReinaManager → tdl 改善計畫
+現況對照（一句話）
+	tdl (C:\todo)	ReinaManager
+定位	Flutter Web 本地 ACG 進度/backlog	Tauri 桌面 媒體庫 + 遊玩追蹤
+資料源	Bangumi 主 + AniList 副（硬編碼分支）	Adapter 註冊表（BGM/VNDB/…）
+搜尋結果型別	全塞進 BangumiSearchResult	中立 SourceCandidate + display fields
+本地庫	Hive + 全量 _refresh()	SQLite + 增量 cache patch
+狀態	in_progress/completed/paused/dropped + pin	Bangumi 式 Wish/Playing/…
+首頁	海報牆 + pin + goals	Continue + 統計 + 活動流 + 隨機
+tdl v1.0 產品面已完整；最大差距在 多源抽象、模型邊界、寫入後快取策略、首頁「下一步」體驗。
+________________________________________
+Track A — 架構重構（主線，推薦先做）
+A1. Metadata Adapter 註冊表（最高 ROI）
+問題：searchMedia 用 if (source == bangumi) 分支；AniList 被 map 成 BangumiSearchResult；UI 直接綁 Bangumi 型別。
+對齊 ReinaManager：sourceAdapter.ts + sourceRegistry.ts
+lib/data/metadata/
+├── media_source_adapter.dart   # 介面
+├── source_candidate.dart       # 中立搜尋候選
+├── source_registry.dart
+├── adapters/
+│   ├── bangumi_adapter.dart
+│   ├── anilist_adapter.dart
+│   └── manual_adapter.dart     # 空搜尋 → 導向手動
+└── merge/
+    └── display_merge_rules.dart
+abstract class MediaSourceAdapter {
+  String get key;           // bangumi | anilist | manual
+  String get label;
+  bool supportsCategory(ItemCategory c);
+  Future<List<SourceCandidate>> search(String q, ItemCategory c, {…});
+  Future<MediaDraft> fetchById(String id, {…});
+  MediaDisplayFields toDisplay(SourceCandidate c);
+}
+影響檔：
+•	items_provider.dart searchMedia → 經 registry
+•	search_page.dart / batch_add_page.dart：吃 SourceCandidate 而非 BangumiSearchResult
+•	bangumi/mappers.dart、anilist/mappers.dart：只產出 candidate/draft
+完成標準：新增資料源（如 RAWG）只加 adapter + 註冊，不改 Search UI。
+________________________________________
+A2. DTO / Draft / Domain 三層分離
+問題：Item 同時當 DB、API 匯入、UI 展示；只有 anilistId，Bangumi id 靠 source + 隱式；Milestone 死碼。
+建議模型：
+層	型別	職責
+Draft	MediaDraft	搜尋/匯入後、尚未入庫
+Domain	Item	Hive 權威；加 bangumiId、aliases、sources[]（可選）
+Display	純函式 / 小 helper	標題優先序、poster normalize、unit label
+欄位優先序（借 displayMergeRules）：
+•	title：user override → Bangumi CN → AniList romaji/native
+•	poster：user → source large cover
+•	totalUnits / score：API 可刷新，user 手動改的 total 不被覆蓋
+Hive migration：Item 加 bangumiId、可選 aliases；adapter 預設 null。
+________________________________________
+A3. 通用 Rate Limiter + 每源政策
+現況：僅 AniListRateLimiter；Bangumi 無。
+改成：
+lib/core/network/rate_limiter.dart   # 通用 token bucket + 429 backoff
+•	AniList：85/min（現有）
+•	Bangumi：保守 min-interval（例如 200–300ms）
+•	各 adapter 注入自己的 limiter
+________________________________________
+A4. 寫入後增量刷新（取代全量 _refresh）
+現況：ItemsNotifier 每次 mutation state = _repo.getAll()。
+借 ReinaManager gameCachePatch：
+•	add → append / 插在 front
+•	updateProgress → 依 id patch 一筆
+•	delete → remove
+•	僅 reorder / bulk import 才全量 rebuild
+效益：庫 > 200 筆時主頁更順；對齊 local-first 紀律。
+可選：衍生 ItemIndex（id → 展示用快取欄位），首頁 filter/sort 不反覆算。
+________________________________________
+A5. 搜尋 Facade（頁面變薄）
+借 useGameListFacade：
+lib/presentation/providers/search_facade.dart
+  - source / category / query / debounce / t2s
+  - results: AsyncValue<List<SourceCandidate>>
+  - isInLibrary(candidate)  // 用 external id 集合
+  - addFromCandidate(...)
+SearchPage 只綁 facade；不再直接組裝 Item 欄位。
+________________________________________
+A6. 拆 God Pages（維護性）
+檔案	約行數	拆分方向
+home_page.dart	~1144	AppBar/filters、PriorityBoard、Grid、SelectionBar
+item_detail_page.dart	~1031	Header、Progress、Meta、Actions sheets
+settings_page.dart	~820	Token、Reminders、Goals、Density sections
+不改行為，只抽 widget + 小 notifier；降低後續 feature 衝突率。
+________________________________________
+A7. 架構文件（對齊 ReinaManager docs/）
+新增（短文即可）：
+•	docs/metadata-adapter.md — 如何加資料源
+•	docs/item-data-flow.md — Draft → Hive → UI；patch 規則
+並 更新 AGENTS.md：以 HANDOFF 為準（Hive local + Bangumi 主源），後端標成 Phase N 可選。
+________________________________________
+Track B — 產品功能（架構穩後）
+優先	功能	借鏡	說明
+B1	Wish / 想看 狀態	PlayStatus	與 pin 分開：wish 是庫狀態，pin 是首頁置頂
+B2	重複偵測	bgmIds/vndbIds cache	搜尋結果「已在庫」+ 匯入 skip 用 bangumiId/anilistId 集合
+B3	刷新 metadata	DataSourceUpdate	詳情頁「從 Bangumi/AniList 更新」；merge rules 保護 user 欄位
+B4	Continue 區塊	Home continue	依 lastProgressAt + pin watching 推「下一話」
+B5	隨機抽一本	random game	從 in_progress / wish 抽
+B6	活動流（輕量）	activity feed	本地 log：+1 / complete / 移資料夾（不必上雲）
+B7	混合多源搜尋	mixed search	並行 Bangumi+AniList，候選去重 UI
+B8	本地模糊 + 別名	enhancedSearch	主頁搜尋用 title + originalTitle + aliases（可後加 pinyin）
+刻意不做 / 低優先（桌面庫專屬）：
+•	啟動遊戲、存檔備份、tray
+•	真實遊玩 session 計時（backlog 產品價值低）
+•	NSFW 遮罩（除非你要做）
+________________________________________
+Track C — 搜尋體驗（可與 A 並行小步）
+1.	isInLibrary 正確化：現在可能只靠 title/id 片段；改 external id set
+2.	Bangumi rate limit（A3）
+3.	Game + AniList：明確禁用或 fallback manual（現已有部分處理）
+4.	收藏匯入 mapping 對齊（HANDOFF ⚠️）
+5.	可選：Fuse 風格 fuzzy（package 或自寫）
+________________________________________
+Track D — 維護 / 清理
+項	動作
+Milestone	做 UI 或刪 entity + freezed 產物
+graphql / image_picker	不用就從 pubspec 移除或真正接上
+userId: 'local_user'	文件標明；雲端前再設計
+Web poster proxy	prod 方案：同域 reverse proxy 或 native-only
+測試	adapter + merge rules + cache patch 單元測
+________________________________________
+建議實作順序（架構主線）
+Phase 1  基礎抽象（不改 UI 行為）
+  A1 介面 + Bangumi/AniList adapter 包現有 client
+  A2 SourceCandidate + MediaDraft；searchMedia 改走 registry
+  A3 通用 rate limiter
+  測試綠 + 搜尋/新增回歸
+
+Phase 2  模型與快取
+  A2 bangumiId + Hive 相容
+  A4 ItemsNotifier 增量 patch
+  A5 Search facade
+  B2 重複偵測（順手）
+
+Phase 3  可維護性
+  A6 拆 home / detail / settings
+  A7 docs + AGENTS 對齊
+  D  死碼/依賴清理
+
+Phase 4  產品（可選衝刺）
+  B1 Wish → B3 刷新 metadata → B4 Continue → B5 隨機
+Phase 1–2 完成後：架構接近 ReinaManager 的「多源 + 中立候選 + 本地權威」，後面加源/加功能成本明顯下降。
+________________________________________
+風險與約束
+風險	緩解
+Hive schema 變更	新欄位可 null；adapter 讀缺省
+搜尋 UI 大改	Phase 1 只換底層，UI 先 adapter 映射回舊 shape 亦可
+全量 refresh → patch 回歸	每個 mutation 寫 widget/unit 測
+過度設計	Adapter 先只支援 2 源 + manual；mixed 放 Phase 4
+________________________________________
+不建議現在做
+•	Supabase 全量同步（產品未驗證多裝置需求）
+•	完整 i18n arb（UI 中文優先可維持）
+•	把 tdl 做成「小 ReinaManager」（啟動/存檔）— 產品定位不同
+________________________________________
+交付物（實作時）
+1.	lib/data/metadata/* adapter 層
+2.	ItemsNotifier patch API
+3.	搜尋/新增路徑不依賴 BangumiSearchResult 作為跨源型別
+4.	docs/metadata-adapter.md + docs/item-data-flow.md
+5.	更新 AGENTS.md / HANDOFF.md 現況
+6.	測試：adapter、merge、duplicate、patch
+________________________________________
+若你確認這份路線圖，下一步可從 Phase 1（Adapter + SourceCandidate，行為不變） 開 feature branch 實作。若要縮小範圍，也可只做 A1+A2+A3 作為 v1.1 架構里程碑。
+

@@ -1,7 +1,7 @@
 # ACG To-Do
 
 Cross-platform backlog tracker for Anime / Manga / Light Novel / Game.  
-**Formal baseline: v1.0.0** (see `CHANGELOG.md`, `git tag v1.0.0`).
+**Current: v1.1.0** (see `CHANGELOG.md`; formal baseline tag `v1.0.0`).
 
 ## Layout
 

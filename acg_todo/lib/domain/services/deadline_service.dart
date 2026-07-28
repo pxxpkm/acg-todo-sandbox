@@ -27,7 +27,7 @@ class DeadlineService {
   const DeadlineService();
 
   /// Classify deadline status for an item
-  DeadlineInfo analyze(Item item) {
+  DeadlineInfo analyze(Item item, {DateTime? now}) {
     final deadline = item.deadline;
     if (deadline == null) {
       return const DeadlineInfo(
@@ -38,8 +38,8 @@ class DeadlineService {
       );
     }
 
-    final now = DateTime.now();
-    final daysRemaining = deadline.difference(now).inDays;
+    final n = now ?? DateTime.now();
+    final daysRemaining = deadline.difference(n).inDays;
 
     if (daysRemaining < 0) {
       return DeadlineInfo(

@@ -1,5 +1,11 @@
 # ACG To-Do List — Development Roadmap
 
+> **⚠️ 歷史文件（2026-07 前原始規劃，已不代表現況）**
+> 本文件描述了最初的 dark 主題 + Supabase 全量雲端 + FCM + iOS/Android 上架計畫。
+> 實際產品已轉向：**Flutter Web 優先、paper 淺色主題、本機 SQLite（`proxy_server.py`）**，
+> items 不寫雲，Supabase/FCM 僅為 optional 殼。
+> 現況請以 `AGENTS.md` 與 `HANDOFF.md` 為準；本文件保留作為歷史參考。
+
 A cross-platform backlog tracker for Anime, Manga, Light Novels, and Games
 with poster display, deadline tracking, and push notifications.
 

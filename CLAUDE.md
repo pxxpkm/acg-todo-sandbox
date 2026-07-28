@@ -1,5 +1,10 @@
 # CLAUDE.md — ACG To-Do List
 
+> **⚠️ 部分過時（2026-07 前撰寫）**
+> 本文件的 Supabase RLS / FCM / 暗色主題章節對應已擱置的原始計畫。
+> 現況：Flutter Web 優先、paper 淺色主題、本機 SQLite（`proxy_server.py`），
+> items 不寫雲。**真相層級：`HANDOFF.md` + `lib/` > `AGENTS.md` > 本文件 > `TODO.md`。**
+
 ## Purpose
 
 This document guides AI coding assistants (Claude Code, opencode, Copilot)
@@ -130,6 +135,10 @@ print('Item saved'); // never use print in production code
 
 ## Supabase Gotchas
 
+> **現況：optional 殼，未部署。** items 不寫 Supabase；正式庫係本機 SQLite
+> （`LibraryStore` / `ServerLibraryStore`，見 `AGENTS.md`「Storage modes」）。
+> 以下僅當重啟雲端計畫時適用。
+
 - **RLS is enabled**: Every query filters by `auth.uid()`. Anonymous users
   get a Supabase-generated `auth.uid()` — ensure your app initializes auth
   before data queries.
@@ -141,6 +150,11 @@ print('Item saved'); // never use print in production code
 ---
 
 ## FCM Gotchas
+
+> **現況：optional 殼，未部署。** Edge Function `/notify-deadline` 與 cron 遷移
+> 檔存在於 `supabase/` 但從未上線；Web 正式環境用瀏覽器通知
+> （`core/notifications/web_browser_notification*.dart`）。
+> 以下僅當重啟推送計畫時適用。
 
 - **iOS simulator doesn't receive push**. Test on real device.
 - **Token refresh**: listen to `FirebaseMessaging.instance.onTokenRefresh`
