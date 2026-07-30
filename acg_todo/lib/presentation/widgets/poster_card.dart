@@ -12,6 +12,7 @@ import 'package:acg_todo/presentation/home/continue_item_badges.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/deadline_badge.dart';
+import 'package:acg_todo/presentation/widgets/motion/tilt_card.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
 
 /// Layout density for [PosterCard].
@@ -75,6 +76,7 @@ class PosterCard extends ConsumerStatefulWidget {
 
 class _PosterCardState extends ConsumerState<PosterCard> {
   bool _pressed = false;
+  bool _hovering = false;
 
   Item get item => widget.item;
 
@@ -91,17 +93,11 @@ class _PosterCardState extends ConsumerState<PosterCard> {
     );
     // Contain leaves letterbox — paper fill avoids harsh black bars.
     if (fit == BoxFit.contain) {
-      image = ColoredBox(
-        color: AppColors.paperBg,
-        child: image,
-      );
+      image = ColoredBox(color: AppColors.paperBg, child: image);
     }
     final tag = widget.heroTag;
     if (tag != null && tag.isEmpty) return image;
-    return Hero(
-      tag: tag ?? item.id,
-      child: image,
-    );
+    return Hero(tag: tag ?? item.id, child: image);
   }
 
   @override
@@ -122,8 +118,8 @@ class _PosterCardState extends ConsumerState<PosterCard> {
     final radius = _isStrip
         ? 10.0
         : _isPoster
-            ? 8.0
-            : 12.0;
+        ? 8.0
+        : 12.0;
 
     final riskColor = switch (widget.continueRisk) {
       ContinueRisk.overdue => AppColors.danger,
@@ -131,53 +127,54 @@ class _PosterCardState extends ConsumerState<PosterCard> {
       null => null,
     };
     final borderColor = widget.selected
-        ? AppColors.anime
+        ? AppColors.accent
         : (riskColor ?? AppColors.borderSubtle);
-    final borderWidth = widget.selected
-        ? 2.0
-        : (riskColor != null ? 1.5 : 1.0);
+    final borderWidth = widget.selected ? 2.0 : (riskColor != null ? 1.5 : 1.0);
 
-    return AnimatedScale(
-      scale: _pressed ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOut,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: widget.onTap,
-          onLongPress: widget.longPressOpensMenu ? widget.onMenu : null,
-          onHighlightChanged: (v) => setState(() => _pressed = v),
-          borderRadius: BorderRadius.circular(radius),
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              color: AppColors.paperElevated,
-              border: Border.all(
-                color: borderColor,
-                width: borderWidth,
+    final card = MouseRegion(
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : (_hovering ? 1.025 : 1.0),
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            onLongPress: widget.longPressOpensMenu ? widget.onMenu : null,
+            onHighlightChanged: (v) => setState(() => _pressed = v),
+            borderRadius: BorderRadius.circular(radius),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              curve: Curves.easeOut,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius),
+                color: AppColors.paperElevated,
+                border: Border.all(color: borderColor, width: borderWidth),
+                boxShadow: _hovering ? AppShadows.hoverLift : AppShadows.card,
               ),
-              boxShadow: AppShadows.card,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(radius),
-              child: _isStrip
-                  ? _buildStripBody(color, progress, riskColor)
-                  : _isPoster
-                      ? _buildPosterBody(color, progress, shownTitle)
-                      : _buildMagazineBody(color, progress, shownTitle),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(radius),
+                child: _isStrip
+                    ? _buildStripBody(color, progress, riskColor)
+                    : _isPoster
+                    ? _buildPosterBody(color, progress, shownTitle)
+                    : _buildMagazineBody(color, progress, shownTitle),
+              ),
             ),
           ),
         ),
       ),
     );
+
+    // 3D pointer tilt on wall/magazine cards; strip stays flat (small).
+    if (_isStrip) return card;
+    return TiltCard(enabled: widget.onTap != null, child: card);
   }
 
   /// Full-bleed cover with meta on a bottom gradient (library wall).
-  Widget _buildPosterBody(
-    Color color,
-    double progress,
-    String shownTitle,
-  ) {
+  Widget _buildPosterBody(Color color, double progress, String shownTitle) {
     final progressLabel =
         '${item.currentUnits}/${item.totalUnits ?? '?'} ${item.unitLabel}';
     final showPlus = widget.showIncrement && widget.onIncrement != null;
@@ -215,10 +212,11 @@ class _PosterCardState extends ConsumerState<PosterCard> {
             top: 8,
             left: widget.onMenu != null ? 40 : 8,
             child: _PaperPill(
-              background: (item.pinTier == PinTier.priority
-                      ? AppColors.lightNovel
-                      : AppColors.anime)
-                  .withValues(alpha: 0.92),
+              background:
+                  (item.pinTier == PinTier.priority
+                          ? AppColors.lightNovel
+                          : AppColors.anime)
+                      .withValues(alpha: 0.92),
               child: Text(
                 item.pinTier.shortBadge,
                 style: AppTypography.micro.copyWith(color: Colors.white),
@@ -235,7 +233,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
               child: InkWell(
                 onTap: widget.onMenu,
                 borderRadius: BorderRadius.circular(8),
-                child: const SizedBox(
+                child: SizedBox(
                   width: 28,
                   height: 28,
                   child: Icon(
@@ -257,12 +255,10 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                 if (item.userScore != null)
                   _PaperPill(
                     margin: const EdgeInsets.only(bottom: 4),
-                    background:
-                        AppColors.lightNovel.withValues(alpha: 0.92),
+                    background: AppColors.lightNovel.withValues(alpha: 0.92),
                     child: Text(
                       '我 ${formatUserScore(item.userScore!)}',
-                      style:
-                          AppTypography.micro.copyWith(color: Colors.white),
+                      style: AppTypography.micro.copyWith(color: Colors.white),
                     ),
                   ),
                 if (item.score != null)
@@ -292,19 +288,22 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                 style: AppTypography.cardTitle.copyWith(
                   color: Colors.white,
                   fontSize: 13,
-                  shadows: const [
-                    Shadow(blurRadius: 6, color: Colors.black54),
-                  ],
+                  shadows: const [Shadow(blurRadius: 6, color: Colors.black54)],
                 ),
               ),
               const SizedBox(height: 4),
               ClipRRect(
                 borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 3,
-                  backgroundColor: Colors.white.withValues(alpha: 0.25),
-                  color: color,
+                child: TweenAnimationBuilder<double>(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOut,
+                  tween: Tween(begin: 0, end: progress),
+                  builder: (context, v, _) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: 3,
+                    backgroundColor: Colors.white.withValues(alpha: 0.25),
+                    color: color,
+                  ),
                 ),
               ),
               const SizedBox(height: 4),
@@ -399,10 +398,11 @@ class _PosterCardState extends ConsumerState<PosterCard> {
             top: 4,
             left: pinLeft,
             child: _PaperPill(
-              background: (item.pinTier == PinTier.priority
-                      ? AppColors.lightNovel
-                      : AppColors.anime)
-                  .withValues(alpha: 0.92),
+              background:
+                  (item.pinTier == PinTier.priority
+                          ? AppColors.lightNovel
+                          : AppColors.anime)
+                      .withValues(alpha: 0.92),
               child: Text(
                 item.pinTier.shortBadge,
                 style: AppTypography.micro.copyWith(color: Colors.white),
@@ -448,9 +448,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
-                  shadows: [
-                    Shadow(blurRadius: 4, color: Colors.black54),
-                  ],
+                  shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
                 ),
               ),
               const SizedBox(height: 3),
@@ -476,9 +474,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         height: 1.1,
-                        shadows: [
-                          Shadow(blurRadius: 4, color: Colors.black54),
-                        ],
+                        shadows: [Shadow(blurRadius: 4, color: Colors.black54)],
                       ),
                     ),
                   ),
@@ -498,11 +494,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
     );
   }
 
-  Widget _buildMagazineBody(
-    Color color,
-    double progress,
-    String shownTitle,
-  ) {
+  Widget _buildMagazineBody(Color color, double progress, String shownTitle) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -528,12 +520,14 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                       if (item.userScore != null)
                         _PaperPill(
                           margin: const EdgeInsets.only(bottom: 4),
-                          background:
-                              AppColors.lightNovel.withValues(alpha: 0.92),
+                          background: AppColors.lightNovel.withValues(
+                            alpha: 0.92,
+                          ),
                           child: Text(
                             '我 ${formatUserScore(item.userScore!)}',
-                            style: AppTypography.micro
-                                .copyWith(color: Colors.white),
+                            style: AppTypography.micro.copyWith(
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       if (item.score != null)
@@ -553,14 +547,14 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                   top: 8,
                   left: widget.onMenu != null ? 40 : 8,
                   child: _PaperPill(
-                    background: (item.pinTier == PinTier.priority
-                            ? AppColors.lightNovel
-                            : AppColors.anime)
-                        .withValues(alpha: 0.92),
+                    background:
+                        (item.pinTier == PinTier.priority
+                                ? AppColors.lightNovel
+                                : AppColors.anime)
+                            .withValues(alpha: 0.92),
                     child: Text(
                       item.pinTier.shortBadge,
-                      style:
-                          AppTypography.micro.copyWith(color: Colors.white),
+                      style: AppTypography.micro.copyWith(color: Colors.white),
                     ),
                   ),
                 ),
@@ -574,7 +568,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                     child: InkWell(
                       onTap: widget.onMenu,
                       borderRadius: BorderRadius.circular(8),
-                      child: const SizedBox(
+                      child: SizedBox(
                         width: 28,
                         height: 28,
                         child: Icon(
@@ -591,7 +585,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                   bottom: 8,
                   right: 8,
                   child: _PaperPill(
-                    child: const Icon(
+                    child: Icon(
                       Icons.sticky_note_2_outlined,
                       size: 14,
                       color: AppColors.inkSecondary,
@@ -608,8 +602,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
             color: AppColors.paperElevated,
             child: LayoutBuilder(
               builder: (context, meta) {
-                final showTags =
-                    item.tags.isNotEmpty && meta.maxHeight > 78;
+                final showTags = item.tags.isNotEmpty && meta.maxHeight > 78;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -659,17 +652,15 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                                 FadeTransition(opacity: anim, child: child),
                             child: Text(
                               '${item.currentUnits}/${item.totalUnits ?? '?'} ${item.unitLabel}',
-                              key: ValueKey(
-                                '${item.id}_${item.currentUnits}',
+                              key: ValueKey('${item.id}_${item.currentUnits}'),
+                              style: AppTypography.caption.copyWith(
+                                fontSize: 11,
                               ),
-                              style: AppTypography.caption
-                                  .copyWith(fontSize: 11),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ),
-                        if (widget.showIncrement &&
-                            widget.onIncrement != null)
+                        if (widget.showIncrement && widget.onIncrement != null)
                           _PlusButton(
                             color: color,
                             onPressed: widget.onIncrement!,
@@ -716,11 +707,7 @@ class _PaperPill extends StatelessWidget {
   final Color? background;
   final EdgeInsetsGeometry? margin;
 
-  const _PaperPill({
-    required this.child,
-    this.background,
-    this.margin,
-  });
+  const _PaperPill({required this.child, this.background, this.margin});
 
   @override
   Widget build(BuildContext context) {
@@ -730,8 +717,9 @@ class _PaperPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: background ?? AppColors.paperElevated.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(8),
-        border:
-            Border.all(color: AppColors.borderSubtle.withValues(alpha: 0.8)),
+        border: Border.all(
+          color: AppColors.borderSubtle.withValues(alpha: 0.8),
+        ),
         boxShadow: AppShadows.soft,
       ),
       child: child,
@@ -739,7 +727,7 @@ class _PaperPill extends StatelessWidget {
   }
 }
 
-class _PlusButton extends StatelessWidget {
+class _PlusButton extends StatefulWidget {
   final Color color;
   final VoidCallback onPressed;
   final double size;
@@ -753,17 +741,30 @@ class _PlusButton extends StatelessWidget {
   });
 
   @override
+  State<_PlusButton> createState() => _PlusButtonState();
+}
+
+class _PlusButtonState extends State<_PlusButton> {
+  bool _down = false;
+
+  @override
   Widget build(BuildContext context) {
     return Material(
-      color: color,
+      color: widget.color,
       borderRadius: BorderRadius.circular(8),
       child: InkWell(
-        onTap: onPressed,
+        onTap: widget.onPressed,
+        onHighlightChanged: (v) => setState(() => _down = v),
         borderRadius: BorderRadius.circular(8),
-        child: SizedBox(
-          width: size,
-          height: size,
-          child: Icon(Icons.add, size: iconSize, color: Colors.white),
+        child: AnimatedScale(
+          scale: _down ? 0.82 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: SizedBox(
+            width: widget.size,
+            height: widget.size,
+            child: Icon(Icons.add, size: widget.iconSize, color: Colors.white),
+          ),
         ),
       ),
     );

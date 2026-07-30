@@ -99,7 +99,22 @@ class CombinedHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/proxy":
             self._handle_proxy(parsed)
             return
+        self._spa_rewrite_if_route(parsed)
         super().do_GET()
+
+    def _spa_rewrite_if_route(self, parsed: urllib.parse.ParseResult) -> None:
+        """SPA deep-link support: /library /item/123 … are client routes, not
+        files. When an extensionless path resolves to no file, serve
+        index.html (mirrors Cloudflare Pages `_redirects`)."""
+        path = parsed.path
+        if path in ("/", ""):
+            return
+        # Keep real 404s for missing assets (has a file extension).
+        if "." in path.rsplit("/", 1)[-1]:
+            return
+        candidate = (Path(self.directory) / path.lstrip("/")).resolve()  # type: ignore[attr-defined]
+        if not candidate.exists():
+            self.path = "/index.html"
 
     def do_PUT(self) -> None:  # noqa: N802
         if self._try_api("PUT"):

@@ -72,19 +72,19 @@ class _StorageModeBannerState extends ConsumerState<StorageModeBanner> {
         content: Text(
           local
               ? '正式本機用法：\n'
-                  '1. flutter build web\n'
-                  '2. python proxy_server.py\n'
-                  '3. 只用 http://127.0.0.1:8080 開啟\n\n'
-                  '若用 flutter run 隨機埠，會退回瀏覽器 Hive，'
-                  '清快取可能丟失作品。\n\n'
-                  '「重試連線」探測 /api/health，成功後強制重新載入。'
+                    '1. flutter build web\n'
+                    '2. python proxy_server.py\n'
+                    '3. 只用 http://127.0.0.1:8080 開啟\n\n'
+                    '若用 flutter run 隨機埠，會退回瀏覽器 Hive，'
+                    '清快取可能丟失作品。\n\n'
+                    '「重試連線」探測 /api/health，成功後強制重新載入。'
               : '此網址為靜態部署（如 Cloudflare Pages）。\n\n'
-                  '作品資料存在**這個瀏覽器**（Hive / IndexedDB），'
-                  '不是雲端共用資料庫。\n\n'
-                  '• 清站資料 / 換裝置 / 換瀏覽器 → 可能看不到作品\n'
-                  '• 請定期到「設定 → 匯出備份」下載 JSON\n'
-                  '• 本機仍可用 8080 + SQLite 當權威庫，再匯入\n\n'
-                  '海報圖經同源 /proxy（Pages Function 或本機 proxy）載入。',
+                    '作品資料存在**這個瀏覽器**（Hive / IndexedDB），'
+                    '不是雲端共用資料庫。\n\n'
+                    '• 清站資料 / 換裝置 / 換瀏覽器 → 可能看不到作品\n'
+                    '• 請定期到「設定 → 匯出備份」下載 JSON\n'
+                    '• 本機仍可用 8080 + SQLite 當權威庫，再匯入\n\n'
+                    '海報圖經同源 /proxy（Pages Function 或本機 proxy）載入。',
         ),
         actions: [
           if (!local)
@@ -106,7 +106,32 @@ class _StorageModeBannerState extends ConsumerState<StorageModeBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb || _dismissed) return const SizedBox.shrink();
+    if (!kIsWeb) return const SizedBox.shrink();
+
+    // Sandbox port: always show so we never confuse with formal :8080.
+    final port = Uri.base.hasPort ? Uri.base.port : 0;
+    if (port == 8090) {
+      return Material(
+        color: AppColors.accent.withValues(alpha: 0.18),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            children: [
+              Icon(Icons.science_outlined, size: 16),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '沙盒 :8090（todo_copy2）· 正式庫是 :8080 — 互動改動只在這邊',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_dismissed) return const SizedBox.shrink();
     final info = ref.watch(libraryBackendInfoProvider);
     if (info.isServer) return const SizedBox.shrink();
 
@@ -119,7 +144,7 @@ class _StorageModeBannerState extends ConsumerState<StorageModeBanner> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 2),
               child: Icon(
                 Icons.info_outline,
@@ -135,10 +160,10 @@ class _StorageModeBannerState extends ConsumerState<StorageModeBanner> {
                   Text(
                     local
                         ? '未連上本機磁碟庫。請執行 python proxy_server.py，'
-                            '並用 http://127.0.0.1:8080 開啟，'
-                            '作品與目標才不會因清快取消失。'
+                              '並用 http://127.0.0.1:8080 開啟，'
+                              '作品與目標才不會因清快取消失。'
                         : '資料存在此瀏覽器（非雲端共用庫）。'
-                            '清站或換裝置可能丟失作品 — 請定期「設定 → 匯出備份」。',
+                              '清站或換裝置可能丟失作品 — 請定期「設定 → 匯出備份」。',
                     style: AppTypography.caption.copyWith(
                       color: AppColors.inkPrimary,
                     ),
@@ -153,7 +178,7 @@ class _StorageModeBannerState extends ConsumerState<StorageModeBanner> {
                           onPressed: _retrying ? null : _retryProbe,
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            foregroundColor: AppColors.anime,
+                            foregroundColor: AppColors.accent,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                           child: _retrying
@@ -171,7 +196,7 @@ class _StorageModeBannerState extends ConsumerState<StorageModeBanner> {
                           onPressed: () => context.push('/settings'),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
-                            foregroundColor: AppColors.anime,
+                            foregroundColor: AppColors.accent,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                           ),
                           child: const Text('匯出備份'),

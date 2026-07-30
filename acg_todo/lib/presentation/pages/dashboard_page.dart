@@ -1,3 +1,4 @@
+import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,7 @@ import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
+import 'package:acg_todo/presentation/utils/increment_with_juice.dart';
 import 'package:acg_todo/presentation/widgets/continue_strip.dart';
 import 'package:acg_todo/presentation/widgets/home_hero_stage.dart';
 import 'package:acg_todo/presentation/widgets/storage_mode_banner.dart';
@@ -30,97 +32,112 @@ class DashboardPage extends ConsumerWidget {
           children: [
             const StorageModeBanner(),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 88),
+              child: Stack(
                 children: [
-                  const SizedBox(height: 4),
-                  // 1. Immersive hero (poster + goal pill + CTAs)
-                  HomeHeroStage(
-                    items: items,
-                    onOpenItem: (item) => context.push('/item/${item.id}'),
-                    onIncrement: (item) =>
-                        _onIncrement(context, ref, item),
-                  ),
-                  // 2. Single "接下來" stream (continue + pins)
-                  if (nextUp.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 6),
-                      child: Row(
-                        children: [
-                          Text(
-                            '接下來',
-                            style: AppTypography.title.copyWith(
-                              fontSize: 17,
-                              color: AppColors.inkPrimary,
-                            ),
-                          ),
-                          const Spacer(),
-                          TextButton(
-                            onPressed: () => context.go('/library'),
-                            style: TextButton.styleFrom(
-                              foregroundColor: AppColors.inkSecondary,
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            child: const Text('媒體庫'),
-                          ),
-                        ],
+                  ListView(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    children: [
+                      const SizedBox(height: 4),
+                      // 1. Immersive hero (poster + goal pill + CTAs)
+                      HomeHeroStage(
+                        items: items,
+                        onOpenItem: (item) => context.push('/item/${item.id}'),
+                        onIncrement: (item) => _onIncrement(context, ref, item),
                       ),
-                    ),
-                    // Pin summary chips (compact, not dual board)
-                    if (_pinCount(items) > 0)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            if (items.any((i) => i.pinTier == PinTier.watching))
-                              ActionChip(
-                                avatar: const Icon(Icons.push_pin, size: 16),
-                                label: Text(
-                                  '正在追 ${_countTier(items, PinTier.watching)}',
+                      // 2. Single "接下來" stream (continue + pins)
+                      if (nextUp.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 12, 6),
+                          child: Row(
+                            children: [
+                              Text(
+                                '接下來',
+                                style: AppTypography.title.copyWith(
+                                  fontSize: 17,
+                                  color: AppColors.inkPrimary,
                                 ),
-                                onPressed: () =>
-                                    context.push('/pin/watching'),
                               ),
-                            if (items.any((i) => i.pinTier == PinTier.priority))
-                              ActionChip(
-                                avatar: Icon(
-                                  Icons.star,
-                                  size: 16,
-                                  color: AppColors.lightNovel,
+                              const Spacer(),
+                              TextButton(
+                                onPressed: () => context.go('/library'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.inkSecondary,
+                                  visualDensity: VisualDensity.compact,
                                 ),
-                                label: Text(
-                                  '優先 ${_countTier(items, PinTier.priority)}',
-                                ),
-                                onPressed: () =>
-                                    context.push('/pin/priority'),
+                                child: const Text('媒體庫'),
                               ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ContinueStrip(
-                      items: nextUp,
-                      onTap: (item) => context.push('/item/${item.id}'),
-                      onIncrement: (item) =>
-                          _onIncrement(context, ref, item),
-                    ),
-                  ] else if (items.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-                      child: Text(
-                        '沒有進行中的作品 · 去媒體庫逛逛',
-                        style: AppTypography.caption,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    Center(
-                      child: TextButton(
-                        onPressed: () => context.go('/library'),
-                        child: const Text('打開媒體庫'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
+                        // Pin summary chips (compact, not dual board)
+                        if (_pinCount(items) > 0)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            child: Wrap(
+                              spacing: 8,
+                              children: [
+                                if (items.any(
+                                  (i) => i.pinTier == PinTier.watching,
+                                ))
+                                  ActionChip(
+                                    avatar: const Icon(
+                                      Icons.push_pin,
+                                      size: 16,
+                                    ),
+                                    label: Text(
+                                      '正在追 ${_countTier(items, PinTier.watching)}',
+                                    ),
+                                    onPressed: () =>
+                                        context.push('/pin/watching'),
+                                  ),
+                                if (items.any(
+                                  (i) => i.pinTier == PinTier.priority,
+                                ))
+                                  ActionChip(
+                                    avatar: Icon(
+                                      Icons.star,
+                                      size: 16,
+                                      color: AppColors.lightNovel,
+                                    ),
+                                    label: Text(
+                                      '優先 ${_countTier(items, PinTier.priority)}',
+                                    ),
+                                    onPressed: () =>
+                                        context.push('/pin/priority'),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ContinueStrip(
+                          items: nextUp,
+                          onTap: (item) => context.push('/item/${item.id}'),
+                          onIncrement: (item) =>
+                              _onIncrement(context, ref, item),
+                        ),
+                      ] else if (items.isNotEmpty) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                          child: Text(
+                            '沒有進行中的作品 · 去媒體庫逛逛',
+                            style: AppTypography.caption,
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                        Center(
+                          child: TextButton(
+                            onPressed: () => context.go('/library'),
+                            child: const Text('打開媒體庫'),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+                  // Celebration layer: fires once when today's goal completes.
+                  const Align(
+                    alignment: Alignment.topCenter,
+                    child: _GoalConfettiLayer(),
+                  ),
                 ],
               ),
             ),
@@ -129,7 +146,7 @@ class DashboardPage extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/search'),
-        backgroundColor: AppColors.anime,
+        backgroundColor: AppColors.accent,
         foregroundColor: Colors.white,
         tooltip: '加入作品',
         child: const Icon(Icons.add),
@@ -180,21 +197,69 @@ class DashboardPage extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     Item item,
-  ) async {
-    await ref.read(itemsNotifierProvider.notifier).incrementProgress(item.id);
-    if (!context.mounted) return;
-    final updated = ref
-        .read(itemsNotifierProvider)
-        .where((i) => i.id == item.id)
-        .firstOrNull;
-    final label = updated != null
-        ? '${updated.currentUnits}/${updated.totalUnits ?? '?'} ${updated.unitLabel}'
-        : '+1';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.title} → $label'),
-        duration: const Duration(milliseconds: 900),
-        behavior: SnackBarBehavior.floating,
+  ) =>
+      incrementWithJuice(context, ref, item);
+}
+
+/// Confetti burst when the daily goal flips to complete *this session*
+/// (no celebration on cold start when it's already done).
+class _GoalConfettiLayer extends ConsumerStatefulWidget {
+  const _GoalConfettiLayer();
+
+  @override
+  ConsumerState<_GoalConfettiLayer> createState() => _GoalConfettiLayerState();
+}
+
+class _GoalConfettiLayerState extends ConsumerState<_GoalConfettiLayer> {
+  late final ConfettiController _controller;
+  bool? _wasComplete;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = ConfettiController(
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshot = ref.watch(multiGoalProvider);
+    final day = snapshot.periods.where((p) => p.id == 'day').firstOrNull;
+    final complete = day?.isComplete ?? false;
+
+    final prev = _wasComplete;
+    _wasComplete = complete;
+    // Only celebrate a false→true transition after the first frame settles.
+    if (prev == false && complete) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _controller.play();
+      });
+    }
+
+    return IgnorePointer(
+      child: ConfettiWidget(
+        confettiController: _controller,
+        blastDirectionality: BlastDirectionality.explosive,
+        emissionFrequency: 0.06,
+        numberOfParticles: 14,
+        maxBlastForce: 14,
+        minBlastForce: 5,
+        gravity: 0.35,
+        shouldLoop: false,
+        colors: [
+          AppColors.anime,
+          AppColors.manga,
+          AppColors.lightNovel,
+          AppColors.game,
+          AppColors.accent,
+        ],
       ),
     );
   }

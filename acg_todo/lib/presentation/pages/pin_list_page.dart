@@ -14,6 +14,7 @@ import 'package:acg_todo/presentation/home/home_layout.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
+import 'package:acg_todo/presentation/utils/increment_with_juice.dart';
 import 'package:acg_todo/presentation/widgets/poster_card.dart';
 
 /// Full list for a pin tier (正在追 / 優先追).
@@ -35,14 +36,13 @@ class PinListPage extends ConsumerStatefulWidget {
 
 class _PinListPageState extends ConsumerState<PinListPage> {
   List<Item> _tierItems(List<Item> all) {
-    final list = all
-        .where((i) => i.pinTier == widget.tier && isActiveItem(i))
-        .toList()
-      ..sort((a, b) {
-        final o = a.pinOrder.compareTo(b.pinOrder);
-        if (o != 0) return o;
-        return a.sortOrder.compareTo(b.sortOrder);
-      });
+    final list =
+        all.where((i) => i.pinTier == widget.tier && isActiveItem(i)).toList()
+          ..sort((a, b) {
+            final o = a.pinOrder.compareTo(b.pinOrder);
+            if (o != 0) return o;
+            return a.sortOrder.compareTo(b.sortOrder);
+          });
     return list;
   }
 
@@ -58,9 +58,8 @@ class _PinListPageState extends ConsumerState<PinListPage> {
         .reorderPinTierItems(widget.tier, list);
   }
 
-  Future<void> _onIncrement(Item item) async {
-    await ref.read(itemsNotifierProvider.notifier).incrementProgress(item.id);
-  }
+  Future<void> _onIncrement(Item item) =>
+      incrementWithJuice(context, ref, item);
 
   Future<void> _setPinTier(Item item, PinTier tier) async {
     await ref.read(itemsNotifierProvider.notifier).setPinTier(item.id, tier);
@@ -92,7 +91,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('刪除', style: TextStyle(color: AppColors.danger)),
+            child: Text('刪除', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -148,11 +147,8 @@ class _PinListPageState extends ConsumerState<PinListPage> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.danger),
-                title: const Text(
-                  '刪除',
-                  style: TextStyle(color: AppColors.danger),
-                ),
+                leading: Icon(Icons.delete_outline, color: AppColors.danger),
+                title: Text('刪除', style: TextStyle(color: AppColors.danger)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _deleteItem(item);
@@ -167,8 +163,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.tier != PinTier.watching &&
-        widget.tier != PinTier.priority) {
+    if (widget.tier != PinTier.watching && widget.tier != PinTier.priority) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) context.go('/');
       });
@@ -208,9 +203,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
                           style: AppTypography.title.copyWith(color: accent),
                         ),
                         Text(
-                          items.isEmpty
-                              ? '尚無作品'
-                              : '${items.length} 本 · 長按拖曳排序',
+                          items.isEmpty ? '尚無作品' : '${items.length} 本 · 長按拖曳排序',
                           style: AppTypography.caption,
                         ),
                       ],
@@ -243,8 +236,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
                                   key: ValueKey(item.id),
                                   item: item,
                                   heroTag: '',
-                                  onTap: () =>
-                                      context.push('/item/${item.id}'),
+                                  onTap: () => context.push('/item/${item.id}'),
                                   onIncrement: () => _onIncrement(item),
                                   onMenu: () => _showMenu(item),
                                   longPressOpensMenu: false,
@@ -256,11 +248,11 @@ class _PinListPageState extends ConsumerState<PinListPage> {
                           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                           gridDelegate:
                               SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: cols,
-                            childAspectRatio: layout.aspectRatio,
-                            crossAxisSpacing: 16,
-                            mainAxisSpacing: 16,
-                          ),
+                                crossAxisCount: cols,
+                                childAspectRatio: layout.aspectRatio,
+                                crossAxisSpacing: 16,
+                                mainAxisSpacing: 16,
+                              ),
                           itemCount: items.length,
                           itemBuilder: (_, i) {
                             final item = items[i];

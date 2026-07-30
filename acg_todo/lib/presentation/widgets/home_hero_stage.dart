@@ -17,6 +17,8 @@ import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/home_goal_card.dart';
+import 'package:acg_todo/presentation/widgets/motion/gloss_sweep.dart';
+import 'package:acg_todo/presentation/widgets/motion/theme_particles.dart';
 import 'package:acg_todo/presentation/widgets/poster_gacha_dialog.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
 
@@ -156,9 +158,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          isPinned ? '已改回每日主視覺' : '已設「${item.title}」為主頁海報',
-        ),
+        content: Text(isPinned ? '已改回每日主視覺' : '已設「${item.title}」為主頁海報'),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 1200),
       ),
@@ -181,8 +181,10 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     required double viewportHeight,
     required EdgeInsets pad,
   }) {
-    final availableH =
-        (viewportHeight - pad.top - pad.bottom - 96).clamp(280.0, viewportHeight);
+    final availableH = (viewportHeight - pad.top - pad.bottom - 96).clamp(
+      280.0,
+      viewportHeight,
+    );
     final maxW = (maxWidth - 16).clamp(240.0, 720.0);
 
     var cardH = availableH * 0.92;
@@ -208,7 +210,8 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     final heroIndex = hero == null ? 0 : heroIndexOf(pool, hero.id);
     final unread = ref.watch(unreadNotificationsCountProvider);
     final canNav = pool.length > 1 && hero != null;
-    final isHeroPinned = hero != null &&
+    final isHeroPinned =
+        hero != null &&
         store.homeHeroMode == 'pinned' &&
         store.homeHeroItemId == hero.id;
 
@@ -238,10 +241,10 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                 onGacha: pool.isEmpty
                     ? null
                     : () => showPosterGachaDialog(
-                          context,
-                          items: widget.items,
-                          onOpenItem: widget.onOpenItem,
-                        ),
+                        context,
+                        items: widget.items,
+                        onOpenItem: widget.onOpenItem,
+                      ),
               ),
             ),
           );
@@ -312,8 +315,9 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: AppColors.borderSubtle
-                                    .withValues(alpha: 0.85),
+                                color: AppColors.borderSubtle.withValues(
+                                  alpha: 0.85,
+                                ),
                               ),
                               boxShadow: const [
                                 BoxShadow(
@@ -332,11 +336,20 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                     duration: const Duration(milliseconds: 240),
                                     switchInCurve: Curves.easeOut,
                                     switchOutCurve: Curves.easeIn,
-                                    child: PosterImageWidget(
+                                    child: _KenBurns(
                                       key: ValueKey('home_hero_${hero.id}'),
-                                      posterUrl: hero.posterUrl,
-                                      type: hero.type,
-                                      fit: BoxFit.cover,
+                                      child: PosterImageWidget(
+                                        posterUrl: hero.posterUrl,
+                                        type: hero.type,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  ),
+                                  const Positioned.fill(child: GlossSweep()),
+                                  Positioned.fill(
+                                    child: ThemeParticles(
+                                      enabled: store.funParticles,
+                                      packId: AppColors.currentPack.id,
                                     ),
                                   ),
                                   Positioned(
@@ -350,7 +363,9 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            Colors.black.withValues(alpha: 0.55),
+                                            Colors.black.withValues(
+                                              alpha: 0.55,
+                                            ),
                                             Colors.transparent,
                                           ],
                                         ),
@@ -361,7 +376,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                     left: 0,
                                     right: 0,
                                     bottom: 0,
-                                    height: 168,
+                                    height: 190,
                                     child: DecoratedBox(
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
@@ -369,8 +384,14 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                           end: Alignment.bottomCenter,
                                           colors: [
                                             Colors.transparent,
-                                            Colors.black.withValues(alpha: 0.94),
+                                            Colors.black.withValues(
+                                              alpha: 0.55,
+                                            ),
+                                            Colors.black.withValues(
+                                              alpha: 0.92,
+                                            ),
                                           ],
+                                          stops: const [0.0, 0.55, 1.0],
                                         ),
                                       ),
                                     ),
@@ -406,8 +427,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                         const SizedBox(height: 4),
                                         Text(
                                           '${hero.currentUnits}/${hero.totalUnits ?? '?'} ${hero.unitLabel}',
-                                          style:
-                                              AppTypography.caption.copyWith(
+                                          style: AppTypography.caption.copyWith(
                                             color: Colors.white70,
                                           ),
                                         ),
@@ -421,19 +441,18 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                                 label: '抽海報',
                                                 onTap: () =>
                                                     showPosterGachaDialog(
-                                                  context,
-                                                  items: widget.items,
-                                                  onOpenItem:
-                                                      widget.onOpenItem,
-                                                ),
+                                                      context,
+                                                      items: widget.items,
+                                                      onOpenItem:
+                                                          widget.onOpenItem,
+                                                    ),
                                               ),
                                             ),
                                             const SizedBox(width: 8),
                                             Expanded(
                                               child: _HeroBtn(
                                                 filled: false,
-                                                icon:
-                                                    Icons.play_arrow_rounded,
+                                                icon: Icons.play_arrow_rounded,
                                                 label: '開啟',
                                                 onTap: () =>
                                                     widget.onOpenItem(hero),
@@ -445,11 +464,11 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                               icon: isHeroPinned
                                                   ? Icons.push_pin
                                                   : Icons.push_pin_outlined,
-                                              label:
-                                                  isHeroPinned ? '已固定' : '固定',
+                                              label: isHeroPinned
+                                                  ? '已固定'
+                                                  : '固定',
                                               compact: true,
-                                              onTap: () =>
-                                                  _togglePinHero(hero),
+                                              onTap: () => _togglePinHero(hero),
                                             ),
                                             if (widget.onIncrement != null) ...[
                                               const SizedBox(width: 8),
@@ -475,11 +494,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                       ),
                     ),
                   ),
-                  const Positioned(
-                    top: 10,
-                    left: 10,
-                    child: HomeGoalPill(),
-                  ),
+                  const Positioned(top: 10, left: 10, child: HomeGoalPill()),
                   Positioned(
                     top: 10,
                     right: 10,
@@ -547,12 +562,57 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
         const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
             _step(1, pool, hero),
       },
-      child: Focus(
-        focusNode: _focusNode,
-        autofocus: true,
-        child: stage,
-      ),
+      child: Focus(focusNode: _focusNode, autofocus: true, child: stage),
     );
+  }
+}
+
+/// Slow 1.0→1.05 breathing zoom behind the hero poster (restarts per poster
+/// because the caller keys it by hero id). Disabled when the OS/browser asks
+/// to reduce motion.
+class _KenBurns extends StatefulWidget {
+  final Widget child;
+
+  const _KenBurns({super.key, required this.child});
+
+  @override
+  State<_KenBurns> createState() => _KenBurnsState();
+}
+
+class _KenBurnsState extends State<_KenBurns>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  late final Animation<double> _scale;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 24),
+    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: 1.05,
+    ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (!_c.isAnimating && !reduce) _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(scale: _scale, child: widget.child);
   }
 }
 
@@ -636,9 +696,7 @@ class _HeroBtn extends StatelessWidget {
     );
 
     return Material(
-      color: filled
-          ? AppColors.anime
-          : Colors.white.withValues(alpha: 0.18),
+      color: filled ? AppColors.accent : Colors.white.withValues(alpha: 0.18),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -676,7 +734,7 @@ class _EmptyHero extends StatelessWidget {
           Icon(
             Icons.auto_awesome,
             size: 44,
-            color: AppColors.anime.withValues(alpha: 0.75),
+            color: AppColors.accent.withValues(alpha: 0.75),
           ),
           const SizedBox(height: 14),
           Text('架上還沒有作品', style: AppTypography.title.copyWith(fontSize: 18)),

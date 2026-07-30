@@ -1,273 +1,164 @@
-﻿# HANDOFF.md — ACG To-Do（給下一個零上下文會話）
+﻿# HANDOFF.md — ACG To-Do 沙盒大改造交接（給下一個零上下文會話）
 
-> **最後更新**：2026-07-28（倉庫執整 + v1.1.0；上次：2026-07-26 Deploy A+B）  
-> **專案路徑**：原址 `C:\todo\acg_todo\` · **Git root**：`C:\todo`（以實際 checkout 為準，可能係 copy）  
-> **Flutter**：3.x · Dart 3.x · 以 **Flutter Web** 為主  
-> **文件優先**：本 HANDOFF + `lib/` 真相；`AGENTS.md` 已對齊現況（2026-07-28 起），`TODO.md`/`CLAUDE.md` 僅歷史參考
+> **最後更新**：2026-07-29（+ Game Juice v1：+1 打擊感 / 書架 hover / gacha rarity / 鍵盤 / 粒子）
+> **重中之重的背景**：呢度係 **`C:\todo_copy2`——正式項目 `C:\todo` 嘅沙盒備份**，純粹測試用途。
+> **remote 已移除**（`git remote -v` 應為空），唔可以、唔應該 push 去正式 GitHub repo。
+> 正式項目位置：`C:\todo`（remote `git@github.com:pxxpkm/aime-to-do-List.git`）——**唔准喺沙盒做任何會污染正式嘅操作**。
+> 全部真相標準：本 HANDOFF + `lib/` 代碼 > `AGENTS.md` > `CLAUDE.md`/`TODO.md`（後兩個已加歷史標記）。
 
 ---
 
-## 0. 30 秒摘要（新會話先讀）
+## 0. 30 秒摘要
 
-1. **產品**：ACG backlog（Anime/Manga/LN/Game）— 搜尋加入、進度、限期、目標、釘選、統計。  
-2. **正式跑法（磁碟庫，清瀏覽器不丟作品/目標）**：
-   ```bash
-   cd C:\todo\acg_todo
-   flutter build web
-   python proxy_server.py
-   # 只開 http://127.0.0.1:8080
-   ```
-   - DB：`acg_todo/data/library.db`（gitignore）  
-    - Bangumi token **仍在 Hive**；通知在 **server 模式上 SQLite**（Hive 降級仍用 IndexedDB）  
-3. **剛做完**：主頁**沉浸大海報**（近全寬/近一屏高 2:3）+ **今日進度角標**（點開 sheet 重設）；「接下來」橫滑；側欄；媒體庫海報牆；SQLite。  
-4. **Git**：大量改動可能仍未 commit（本機若無 `user.name`/`user.email` 會 commit 失敗）。勿自動改 git config。  
-5. **測試**：`cd acg_todo && flutter test` 應全綠。
+1. **產品**：ACG backlog（Anime/Manga/LN/Game）Flutter Web 追進度 app。正式跑法：`cd acg_todo && flutter build web && python proxy_server.py --port 8090`（沙盒用 **8090**，唔好撞正式 8080）。開 `http://127.0.0.1:8090`。
+2. **DB**：`acg_todo/data/library.db`（沙盒 copy，60 作品）——正式 8080 用 `C:\todo\acg_todo\data\library.db`，兩邊獨立。
+3. **本會話做完三大工程**（+ 後續 Game Juice）：
+   - **多主題系統**：6 包（紙/夜/墨/櫻/森/砂）+ 跟系統/手動模式 + 一撳即用 picker
+   - **動感大改造**：3D tilt、stagger 入場、原木書架（默認視圖）、本書開合、Hero gloss、route 柔化
+   - **倉庫執整**：v1.1.0、deprecated lint 清 0、SPA deep link fallback
+   - **Game Juice v1**（2026-07-29）：+1 蓋章/飄字/COMBO、書架 hover 抽書、Gacha N/R/SR/SSR、媒體庫鍵盤 hotkeys、Hero 趣味粒子
+4. **驗證**：`flutter analyze` 0 issues；`flutter test` **191/191 全綠**；改完需 `flutter build web` 再 `:8090` 驗收。
+5. **卡位**：冇技術阻塞。**待用戶親自目視驗收**（主題/書架 + Game Juice）後先分批 commit——依家 git 係「1 個 checkpoint commit + 大量未 commit 改動」。
 
 ---
 
 ## 1. 我們在做什麼任務
 
-### 本會話主線（按時間）
-| 主題 | 狀態 |
-|------|------|
-| 字重/墨色（Noto 偏幼） | ✅ typography w700 + 墨色加深 |
-| ReinaManager 對照改善 | 文件/路線；部分已落地 |
-| 四 tab Shell | ✅ 後改為**側欄** |
-| 匯出/匯入 JSON | ✅ 設定 → 資料 |
-| 本機 8080 + SQLite（S1–S2） | ✅ items/folders/goals 上磁碟 |
-| S3.1 batch + S3.2 Hive→磁碟遷移 | ✅ |
-| 主頁/媒體庫拆分 + 側欄 | ✅ |
-| 媒體庫 poster 密度 + 響應式欄 | ✅ |
-| 主頁 Hero + 抽海報小遊戲 | ✅ |
-| 主頁重整（大海報主調、目標重設、不寡） | ✅ **本會話最後執行** |
+呢個 sandbox 係用嚟**大膽試**兩條產品線，全部已落地、等驗收：
 
-### 產品定位（別跑偏）
-- **不是** ReinaManager 啟動器/存檔備份  
-- **是** 進度 backlog + 畫廊式 UI  
-- 雲端 Supabase/FCM：**optional 殼**，items **不寫雲**
+### 主線 A · 多主題 + 美化
+- 用戶要求：多個主題色（要有黑暗）、可按推薦大膽美化。
+- 交付：6 手調主題包 + 一撳即用主題區 + accent 差異化 + hero/牆 hover/confetti 等打磨。
+
+### 主線 B · 動感大改造（「媒體櫃變書架」）
+- 用戶要求：動畫效果、媒體庫變書架、撳完有「本書」效果、海報動態。
+- 交付（四件全餐）：
+  - **P1 動效核心**：`TiltCard`（mouse 3D 傾斜 ±4°）、`FadeSlideIn`（stagger 入場）、路由淡入、進度條追值動畫、+1 pulse
+  - **P2 原木書架**：`LibraryBookshelf`（層板木紋漸層＋微斜書＋高低錯落）＋牆|書架切換（`library_view_mode`，**默認 shelf**）
+  - **P3 本書開合**：`BookFlip`（rotateY -20° 翻開先入詳情）＋詳情海報 `ArrivingSpine` 書脊閃邊
+  - **P4 細件**：Hero 每 13s diagonal gloss sweep、抽海報 rolling blur→揭曉收斂
 
 ---
 
-## 2. 已經完成什麼（關鍵能力 + 路徑）
+## 2. 已經完成什麼（路徑 + 關鍵決策）
 
-### 2.1 導航 Shell
-- **寬 ≥800**：左側 `NavigationRail`  
-- **窄**：頂部漢堡 + `Drawer`  
-- **無底欄**  
-- 檔案：`lib/presentation/shell/app_shell.dart`  
-- 路由：`lib/core/router/app_router.dart`  
-  - `/` → `DashboardPage`  
-  - `/library` → `LibraryPage`（海報牆）  
-   - `/collection` → `CollectionPage`（資料夾總覽）  
-   - `/library?folder=` → 媒體庫篩選（`none`=未分類）  
-  - `/settings` → 設定  
-  - 全螢幕：`/search`, `/item/:id`, `/stats`, `/notifications`, `/pin/:tier` …
+### 2.1 倉庫與版本（checkpoint commit `f27d5ed`，已 commit）
+- Root 雜物清零（har/log/jfif 等；session JSONs 搬去 `C:\todo_backups\session_dumps_2026-07-09\` ——佢哋係 AI 會話 dump，唔係資料備份）
+- `dist.json`→`docs/bangumi-openapi.json`、`RETRO.md`→`docs/retro/`、Reina 對照計畫→`docs/reinamanager-comparison-plan.txt`
+- 版本 1.0.0+1 → **1.1.0+2**；CHANGELOG 補 1.1.0；AGENTS/TODO/CLAUDE 文件對齊
+- 修時間炸彈 bug：`DeadlineService.analyze(item, {now})` 可注入時鐘
+- 執埋 11 條 Flutter deprecated lint（RadioGroup、onReorderItem、initialValue、initializing formals）——**呢批 4 個檔仲未 commit**
 
-### 2.2 主頁（Dashboard）— 沉浸海報
-- 檔案：  
-  - `lib/presentation/pages/dashboard_page.dart`  
-  - `lib/presentation/widgets/home_hero_stage.dart`  
-  - `lib/presentation/widgets/home_goal_card.dart`（`HomeGoalPill` + `showHomeGoalSheet`）  
-  - `lib/presentation/widgets/poster_gacha_dialog.dart`  
-  - `lib/presentation/widgets/continue_strip.dart`  
-- 結構：
-  1. **沉浸大海報**（2:3；近全寬；高約可用區 92%；**無 400 寬上限**）  
-  2. 圖上疊：左上 **今日進度 pill**、右上通知、**左右箭嘴**切換海報池、底標題/進度（含 `n/m`）、**抽海報 / 開啟 / +1**  
-  3. **接下來** 橫滑（最近進度 + 補 pin）；pin chip → `/pin/...`  
-  4. **沒有** 獨立「今日進度」大卡、沒有雙欄 pin 板  
-- 點 pill → bottom sheet（完整目標 + **重設今日**）  
-- **海報導覽**：箭嘴 / 水平滑動 / 鍵盤 ←→ 在 `buildHeroPool` 循環；**只改 session**，不寫 pinTier  
-- **固定鈕**：主頁 CTA「固定/已固定」→ `pinHomeHero` / 改回 `daily`；長按海報 → 全螢幕  
-- 抽海報：彈窗、**不改 pinTier/進度**；2:3 高度優先、桌面寬可至 **~640**；結果態 **chrome≈220 + 海報下 28px 間距**（按鈕不壓住海報，無 scale>1 溢出）；可「設為主頁海報」  
-- **接下來**：strip 寬 128、高 220；底標題一行 + 進度；`久未動`（staleDays）+ 期限 risk 邊框/左色條；`continue_item_badges.dart`  
-- 目標重設：`GoalSettingsStore.setTodayProgress(0)`，**只清今日**，確認 dialog  
-- 純函式：`home_hero_pool.dart`、`continue_item_badges.dart`  
+### 2.2 多主題系統（最重要架構事實）
+- **Facade 換膽**：`AppColors` 由靜態常量改為動態 facade（`_currentPack` + getters + `bindPack()`）——**438 個 call site 零改動**。全部新顏色必須行 `AppColors.xxx`。
+- 六包註冊表：`lib/core/theme/app_palette.dart`（紙 Paper / 夜 Night / 墨 Ink / 櫻 Sakura / 森 Mori / 砂 Dune）。加主題 = 加一個 `AppThemePack`。
+- **換膚全量重建靠 `MaterialApp.router(key: ValueKey('app_${pack.id}'))`**（`main.dart`）——頁面係 `const` + `AppColors` 唔係 InheritedWidget，冇 key remount 就會留舊色（第一版撞過呢個 bug，千祈唔好刪個 key）。
+- 持久化（`GoalSettingsStore`）：`theme_mode`=`system|manual`（舊 `light|dark` 自動遷移做 manual）、`theme_pack`（手動選擇）、`theme_light_pack`/`theme_dark_pack`（跟系統時各亮度嘅記憶）。
+- Settings 主題區：跟系統 Switch（日/夜分組揀包 + 目前顯示標示）／手動六卡一撳即用。
+- Accent 規則：**品牌位用 `AppColors.accent`**（FAB、Hero 主按、目標環、選中框…30 處）；類別色（anime/manga…）只留類別語義。
 
-### 2.3 項目詳情（ItemDetail）
-- `lib/presentation/pages/item_detail_page.dart` + `detail_layout.dart`  
-- **寬 ≥900（16:9）左右分割**：  
-  - 左海報：`detailWidePosterSize` — **高度優先**吃滿可用高，2:3  
-  - 右資訊：`maxWidth: 460`，**頂對齊**，不拉滿剩餘寬  
-  - 整組 `Row` 水平置中；完成鈕在右欄底 sticky  
-- **窄：上下分割** — `detailHeroPosterSize` + 資訊 `maxWidth: 720` 居中 + 底欄完成  
-- **進度卡橫排**；Header chips；詳情紙卡（簡介/標籤/備註/管理 grid）  
-- **編輯入口**：只 AppBar「編輯」  
-- 簡介可折疊（預設 3 行）  
+### 2.3 動感大改造
+- Motion 共用層 `lib/presentation/widgets/motion/`：`tilt_card.dart`、`fade_slide_in.dart`（含 `staggerDelay`）、`book_flip.dart`、`gloss_sweep.dart`、`arriving_spine.dart`
+- 書架 `lib/presentation/widgets/bookshelf/`：`shelf_math.dart`（純函式：perRow/leanFor/chunk）+ `library_bookshelf.dart`（`_WoodPlank` 木紋漸層跟主題深淺）
+- `library_page`：書架 display-only；**多選 / 手動排序自動落返海報牆**（拖放排序只有牆支持）
+- 全部動效尊重 `MediaQuery.disableAnimations`（減少動效下直通）
+- 轉場 `_softEnterTransition`（fade+scale 250ms）取代舊 slide
 
-### 2.4 媒體庫
-- `lib/presentation/pages/library_page.dart`  
-- `PosterCardDensity.poster`（全圖 + 底漸層字）  
-- 排序：`HomeSortMode` + **升序/降序**（`homeSortAscending`；手動模式除外）  
-- 欄數：`home_layout.dart` 的 minCardWidth（畫廊/標準/緊湊）  
-- 圓角較小（poster ~8）  
-- **海報裁切**：設定 `poster_image_fit` = `cover`（預設）| `contain`（完整顯示，不裁臉）；**僅庫牆**  
-- **快捷鍵（本頁）**：`/` 開搜尋 · `Esc` 關搜尋/退出多選 · `Ctrl/⌘+A` 多選時全選目前篩選結果  
+### 2.4 本輪未 commit 嘅修復
+- `proxy_server.py` **SPA deep link fallback**：開唔到檔案嘅 extensionless 路徑 serve index.html（同 Pages `_redirects` 一致）；帶副檔名嘅甩漏照舊真 404
+- `Matrix4.translate` deprecated → `translateByDouble`
 
-### 2.4b 統計
-- `stats_page.dart`：庫存 summary + **目標進度**（今日/滾動/月/年）+ 重設  
-- 重設只清 `progressDays` 累計，**不改作品集數**  
-- 近 14 日 bar 用真實 day buckets  
-
-### 2.5 本機 SQLite API
-- 入口：`python proxy_server.py`（`acg_todo/proxy_server.py`）  
-- 實作：`server/db.py`, `server/api.py`  
-- 重點 endpoint：  
-  - `GET /api/health`  
-  - `GET/PUT /api/v1/library`  
-  - `PUT/DELETE /api/v1/items/{id}`  
-  - `PUT /api/v1/items:batch`  
-  - `PUT /api/v1/folders:batch`  
-  - `GET/PUT /api/v1/settings`  
-- Flutter：  
-  - `LibraryStore` / `HiveLibraryStore` / `ServerLibraryStore`  
-  - `main.dart`：`probeLibraryServer` → server 或 Hive 降級  
-  - goals：`GoalSettingsStore.hive` / `.server`  
-
-### 2.6 備份 / 遷移
-- 匯出匯入 JSON：設定 → 資料；匯出會記 `last_backup_at`（≥14 天副標提示再匯出）  
-- Hive→磁碟：server 模式「上傳瀏覽器資料到磁碟庫」  
-- `library_backup_service.dart` merge 規則（id / anilist / bgm、進度 max）  
-- **強制重新載入**（Web）：設定 → 關於 → 清 SW/Cache + reload（`web_hard_reload.dart`）  
-- **StorageModeBanner**：Hive 降級時「重試連線」probe `/api/health` 成功則硬重載；「說明」dialog  
-
-### 2.6b Bangumi token
-- 預設 **Hive only**  
-- 磁碟庫模式可 opt-in「Token 存到磁碟庫」→ `settings.bundle.bangumi_auth`  
-- `BangumiTokenStore(libraryStore: serverStore?)`  
-
-### 2.6c Hero 預載
-- 切換主頁海報時 `precacheImage` 左右鄰（Web 走 `toProxyUrl`）  
-
-### 2.7 UI 主題
-- Paper light：`app_colors.dart`, `app_theme.dart`, `app_typography.dart`（Noto TC，字重已加粗）  
-- **預設 dark 已廢棄**（`AppTheme.dark => light`）  
+### 2.5 測試策略（重要教訓，下次照跟）
+- 新測試 9 個：`theme_packs_test.dart`（11 個：registry/facade/resolve/遷移/持久化）、`shelf_math_test.dart`（5）、`motion_widgets_test.dart`（tilt/fade/stagger）
+- **google_fonts 喺 tests 唔俾 load**：`GoogleFonts.config.allowRuntimeFetching = false` + `runZonedGuarded` 吞 font 噪音（見 theme_packs_test）
+- **Mouse hover 測試**：`moveTo` 後 hover 下一幀先派——`pump()` 一下先 pump(duration)（見 motion_widgets_test）
 
 ---
 
-## 3. 目前卡在哪 / 未完成
+## 3. 目前卡在哪
 
 | 項目 | 狀態 |
 |------|------|
-| **Git commit** | 里程碑已 commit（paper + shell + sqlite + home/detail + collection + notif） |
-| **收藏頁** | ✅ 資料夾網格 → `/library?folder=` |
-| **S3.3 通知上 SQLite** | ✅ 事件表 + prefs 進 settings.bundle；Hive 可遷移 |
-| **S3.4 Bangumi token 上磁碟** | ✅ opt-in（設定「Token 存到磁碟庫」→ settings.bangumi_auth） |
-| **主頁 pin 雙欄 board** | **有意拿掉**（改 chip + 接下來）；若用戶要回雙欄需還原 |
-| **AGENTS.md** | ✅ 已對齊現況（paper + SQLite + adapters）；`TODO.md`/`CLAUDE.md` 已加歷史標記 |
-| **工作區是否已 `flutter build web`** | 改 UI 後若走 8080 **必須 rebuild** 才看得到 |
-
-### 最近意圖（已執行）
-- 海報盡量沉浸（首屏幾乎全給 poster）  
-- 今日進度改角標，詳情/重設進 sheet  
-- 主頁：海報 → 接下來  
+| 技術阻塞 | **無**——analyze 0、test 183 綠、build web OK |
+| **Git 狀態** | HEAD = `f27d5ed` checkpoint；之後全部（lint 遷移 4 檔 + 主題 ~36 檔 + 動感 ~15 檔 + proxy fallback）**未 commit**，等緊用戶目視驗收 |
+| 用戶驗收 | 進行中：`:8090` 摸書架/主題；微調項（木色、斜度、flip -20°、gloss 可見度）等緊反饋 |
+| 已知取捨 | P3 開書用 -20°（唔係 -90°）因為鳩拙全開會撞 Hero 飛行；長按/快捷鍵/拖放喺書架停用 |
+| 正式 `C:\todo` | 完全未郁，隔離維持中（remote removed） |
 
 ---
 
-## 4. 下一步計畫（給新會話）
+## 4. 下一步計畫（畀新會話）
 
-### 優先建議 A — 穩固
-1. 設定 git identity 後 **commit** 里程碑（paper + shell + sqlite + immersive home）  
-2. `flutter build web` + 重啟 `proxy_server.py`，用戶驗收沉浸海報 + pill  
-3. 依反饋微調：pill 位置、高度比例、pin chip 是否要回 board  
+### 即刻（用戶驗收後）
+1. **分批 commit**（未得用戶同意**唔好郁 git**；事先問准）建議三個：
+   - `fix: migrate deprecated Flutter APIs（RadioGroup/onReorderItem/initialValue）`
+   - `feat: multi-theme system（6 packs, facade swap, one-tap picker）`
+   - `feat: motion overhaul（tilt, bookshelf, book flip, gloss）+ SPA fallback`
+2. 按用戶反饋微調書架/主題數值（全喺 `shelf_math.dart`、`app_palette.dart`、`book_flip.dart` 幾個檔）
 
-### 優先建議 B — 產品
-1. ~~收藏真頁~~ ✅  
-2. ~~S3.3 通知進 SQLite~~ ✅  
-3. 媒體庫細節（fit contain 選項等） / Bangumi token 上磁碟（opt-in）  
+### 中期（產品向，用戶話事）
+- 書架拖放排序（而家 display-only）
+- Phase 3-A「夜間影院」主頁/詳情大改版（上次 plan 未揀）
+- 公網 Pages 部署佢呢套主題+書架（現 Pages 係舊 build；部署前要 `flutter build web --release --base-href /` + wrangler，**正式 project 部署必須喺 `C:\todo` 做，唔可以喺沙盒**）
 
-### 優先建議 C — 架構（Reina 對照）
-- ✅ Metadata adapter 註冊表（`SourceRegistry` / `SourceCandidate`）  
-- ✅ ItemsNotifier 增量 patch（單筆 mutation）  
-- ✅ SearchFacade 薄化搜尋頁  
-- ✅ AGENTS.md 對齊現況（paper + SQLite + adapters）  
+### 長遠
+- 雲端同步 Path C/D（Supabase 或 D1；而家公網版只有瀏覽器 Hive）
 
 ---
 
-## 5. 踩過的坑（絕對不要再踩）
+## 5. 踩過的坑（全部係本 sandbox 實測權威經驗）
 
-### 資料 / 8080
-1. **不同 origin = 不同 Hive**  
-   - `127.0.0.1:8080` ≠ `localhost:隨機port`（flutter run）  
-   - 清快取後「空庫」常是開錯 port，不是 SQLite 壞了  
-2. **正式用只開 8080 + proxy**；`flutter run` 無 API 會 Hive 降級  
-3. **改 Flutter 後必須 `flutter build web`** 才更新 proxy 靜態檔  
-4. **Service Worker** 會鎖舊 JS：清 Cache + Unregister SW；清站時**別亂勾 IndexedDB** 除非知道後果  
-5. **DB 路徑** 必須絕對路徑到 `acg_todo/data/library.db`（proxy 會 `chdir` 到 `build/web`）  
-6. **8080 被舊 process 佔用** 會像 API 404：先殺 port 再開 proxy  
-
-### 導航 / UI
-7. **雙 Scaffold 底欄曾被蓋住** → 已改側欄；詳情路由必須在 Shell **外**  
-8. **直式海報不要用橫幅比例**（`width * 0.48` 高度）→ 只見封面一條；維持 **2:3**  
-9. **抽海報不要和主頁 Hero 同塊 rolling** → 必須彈窗；且**禁止 setPinTier**  
-10. **Google Fonts** 清快取後可能短暫變細（網路重載）；非資料問題  
-
-### 資料模型 / 合併
-11. AniList id 格式是 `al_*`，搜尋去重別只靠 title  
-12. Merge 進度用 **max**；folder 同名 remap  
-13. 目標重設**只清今日** `setTodayProgress(0)`，別誤清月/年  
-
-### 文件
-14. **以 HANDOFF + lib 為準**，AGENTS 過時勿照抄 dark-only  
-15. `home_page.dart` 現在是 **export DashboardPage**，邏輯在 `dashboard_page.dart` / `library_page.dart`  
+1. **開錯 port = 空庫幻覺**；`flutter run` 隨機 port 會降級 Hive。正式跑法永遠 `proxy_server.py`（沙盒 8090，正式 8080）。
+2. **改 Flutter 後必須 `flutter build web`** 先更新 proxy 靜態檔；SW 鎖舊 JS 用設定→強制重新載入。
+3. **8080/8090 俾舊 process 佔住**會似 API 404：`Get-NetTCPConnection -LocalPort <port> -State Listen` 殺咗再開。
+4. **換主題唔跟色**＝唔記得 `ValueKey` remount（見 §2.2）；加新畫面用色必經 `AppColors`，唔好用 `const` 包住佢（getter 唔係 const——compile 會逐個報）。
+5. **PowerShell 5.1**：`MatchCollection` 要用 `@(...)` 先 index 到；`Invoke-WebRequest` 加 `-UseBasicParsing`；`[IO.File]::WriteAll*` 寫 UTF-8 無 BOM 用 `[Text.UTF8Encoding]::new($false)`。
+6. **測試**：google_fonts 要熄 runtime fetch + guarded zone；hover/timer 要俾多一個 dispatch `pump()`；fixed-now 測試要 clock 可注入（DeadlineService 已可）。
+7. **書架/詳情 3D Transform** 唔影響 Hero 飛行（Hero 用 frame 唔用 painted transform）——所以開書後推入詳情係自然嘅。
+8. `Matrix4.identity()..translate(...)` 已 deprecated，用 `..translateByDouble(x, y, z, 1.0)`。
 
 ---
 
 ## 6. 關鍵指令
 
-```bash
-cd C:\todo\acg_todo
-flutter test
-flutter analyze
+```powershell
+cd C:\todo_copy2\acg_todo
+flutter analyze        # 應為 0 issues
+flutter test           # 應為 183 全綠
 flutter build web
-python proxy_server.py
-# smoke API（proxy 已開）：
-powershell -NoProfile -File scripts/smoke_api.ps1
 
-# Cloudflare Pages（靜態 + functions/proxy）：
-flutter build web --release --base-href /
-npx wrangler pages deploy build/web --project-name=acg-todo
-# 詳見 docs/deploy-cloudflare.md
+# 一鍵啟動／停車（俾用戶）：雙擊
+acg_todo\start_acg_todo.bat            # 沙盒 :8090 起 server + 開頁（已運行 → 只開頁）
+acg_todo\stop_acg_todo.bat             # 停 server（重啟 = stop + start）
+python proxy_server.py --port 8090     # 手動跑法
+
+# 殺 8090 舊 process：
+Get-NetTCPConnection -LocalPort 8090 -State Listen | % { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-### 6b. 公網 vs 本機
-| | 本機 8080 | Cloudflare Pages |
-|--|-----------|------------------|
-| UI | build/web | 同左 |
-| 庫 | SQLite library.db | 瀏覽器 Hive（清站會丟；請匯出備份） |
-| 圖代理 | proxy_server `/proxy` | Pages Function `functions/proxy.js`（僅 *.bgm.tv） |
-| Flutter proxy base | `Uri.base.origin/proxy?url=` | 同左（同源） |
-
----
-
-## 7. 關鍵檔案索引
+## 7. 關鍵檔案索引（本輪新增/大改）
 
 | 用途 | 路徑 |
 |------|------|
-| 啟動 / 選 Hive vs Server | `lib/main.dart` |
-| 路由 | `lib/core/router/app_router.dart` |
-| 側欄 | `lib/presentation/shell/app_shell.dart` |
-| 主頁 | `lib/presentation/pages/dashboard_page.dart` |
-| 詳情 | `item_detail_page.dart` + `item_detail/detail_layout.dart` |
-| 收藏 | `collection_page.dart` → `library?folder=` |
-| 媒體庫 | `lib/presentation/pages/library_page.dart` |
-| Hero / 抽卡 | `home_hero_stage.dart`, `poster_gacha_dialog.dart`, `home/home_hero_pool.dart` |
-| 接下來徽章 | `continue_strip.dart`, `home/continue_item_badges.dart` |
-| 搜尋 adapter | `data/metadata/*`, `sourceRegistryProvider`, `search_facade.dart` |
-| 目標卡 | `home_goal_card.dart` |
-| 海報卡 | `poster_card.dart`（density: magazine/strip/**poster**） |
-| 欄數 | `presentation/home/home_layout.dart` |
-| SQLite API | `proxy_server.py`, `server/db.py`, `server/api.py`（含 `/api/v1/notifications`） |
-| 通知 store | `notification_store.dart`, `hive_notification_store.dart`, `server_notification_store.dart` |
-| LibraryStore | `data/local/library_store.dart`, `*_library_store.dart` |
-| 備份合併 | `domain/services/library_backup_service.dart` |
-| 設定/目標 KV | `data/local/goal_settings_store.dart` |
+| +1 打擊感 / combo | `presentation/widgets/motion/progress_hit_fx.dart` + `providers/play_combo_provider.dart` + `utils/increment_with_juice.dart` |
+| Gacha rarity | `domain/services/gacha_rarity.dart` + `poster_gacha_dialog.dart` |
+| 書架 hover 抽書 | `bookshelf/shelf_math.dart`（`shelfLeanAtHover`）+ `library_bookshelf.dart` |
+| 趣味粒子 | `motion/theme_particles.dart`；設定 `GoalSettingsStore.funParticles` |
+| 主題包註冊表 | `lib/core/theme/app_palette.dart` |
+| 動態色 facade | `lib/core/theme/app_colors.dart`（`bindPack`，唔好再加常量） |
+| 換膚 remount + 啟動 | `lib/main.dart`（`ValueKey('app_${pack.id}')`） |
+| 主題儲存+解析 | `GoalSettingsStore`（theme_*）+ `presentation/providers/theme_provider.dart` |
+| 主題設定 UI | `settings_page.dart` `_ThemeSettingsPanel` |
+| 書架 | `presentation/widgets/bookshelf/{shelf_math,library_bookshelf}.dart` + `library_page` 切換 |
+| 動效共用 | `presentation/widgets/motion/{tilt_card,fade_slide_in,book_flip,gloss_sweep,arriving_spine}.dart` |
+| SPA fallback | `proxy_server.py` `_spa_rewrite_if_route` |
+| 一鍵啟動 | `acg_todo/start_acg_todo.bat`（8090；python 用 `where` 解析） |
+| 新測試 | `test/unit/theme_packs_test.dart`、`test/unit/shelf_math_test.dart`、`test/widget/motion_widgets_test.dart` |
 
 ---
 
-## 8. 給新 Agent 的第一句建議
+## 8. 畀新 Agent 嘅第一句
 
-> 讀完本 HANDOFF §0–§5。先 `git status` 與 `flutter test`。用戶正式環境是 **8080 + library.db**。主頁是**沉浸大海報 + 今日進度角標 + 接下來**；收藏頁與通知上 SQLite 已完成（§3）。改 UI 後記得 **flutter build web**。AGENTS.md 已對齊現況（paper 淺色），勿再當佢過時。
+> 你喺**沙盒 `C:\todo_copy2`**（正式喺 `C:\todo`；remote 已 remove，唔好 push/部署）。先 `git status` 同 `flutter test`（應 183 綠）。本輪主題+書架+動效**已完工但未 commit**，正等你（用戶）喺 `:8090` 驗收——驗收 OK 先問准分批 commit。換膚/動效規則睇 §2.2 同 §5；改善話題色只用 `AppColors`，新主題加喺 `app_palette.dart`。
 
----
-
-*本文件初版由 2026-07-17 會話結束時寫入；2026-07-26、2026-07-28 續有更新，供完全無上下文的下一會話接手。*
+*2026-07-28 會話結束時重寫；舊版 HANDOFF 嘅 SQLite/8080 經驗已濃縮入 §5。*

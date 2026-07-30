@@ -24,9 +24,13 @@ import 'package:acg_todo/presentation/widgets/deadline_editor_sheet.dart';
 import 'package:acg_todo/presentation/widgets/edit_total_units_dialog.dart';
 import 'package:acg_todo/presentation/widgets/folder_chip_bar.dart';
 import 'package:acg_todo/presentation/widgets/folder_tile.dart';
+import 'package:acg_todo/presentation/widgets/bookshelf/library_bookshelf.dart';
 import 'package:acg_todo/presentation/widgets/item_editor_sheet.dart';
+import 'package:acg_todo/presentation/widgets/motion/fade_slide_in.dart';
 import 'package:acg_todo/presentation/widgets/move_to_folder_sheet.dart';
+import 'package:acg_todo/presentation/utils/increment_with_juice.dart';
 import 'package:acg_todo/presentation/widgets/poster_card.dart';
+import 'package:acg_todo/presentation/widgets/poster_gacha_dialog.dart';
 import 'package:acg_todo/presentation/widgets/user_score_editor.dart';
 
 /// Full poster wall: filters, sort, multi-select, FAB.
@@ -40,8 +44,10 @@ class LibraryPage extends ConsumerStatefulWidget {
 class _LibraryPageState extends ConsumerState<LibraryPage> {
   ItemCategory? _typeFilter;
   String? _folderFilter;
+
   /// Last route `folder` query we applied (avoids fighting chip ↔ URL).
   String? _lastRouteFolderQuery;
+
   /// null = all tags; '' = no tags; else tag name
   String? _tagFilter;
   String? _dropHighlightFolderId;
@@ -51,6 +57,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
   final _pageFocus = FocusNode(debugLabel: 'library_page');
+
+  /// Keyboard hotkey focus index into the current filtered list (−1 = none).
+  int _focusIndex = -1;
 
   HomeSortMode get _sortMode =>
       ref.read(goalSettingsStoreProvider).homeSortMode;
@@ -190,7 +199,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('刪除', style: TextStyle(color: AppColors.danger)),
+            child: Text('刪除', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -202,10 +211,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (!mounted) return;
     _exitSelection();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('已刪除 $n 項'),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text('已刪除 $n 項'), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -222,7 +228,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('刪除', style: TextStyle(color: AppColors.danger)),
+            child: Text('刪除', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -231,25 +237,20 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     await ref.read(itemsNotifierProvider.notifier).deleteItem(item.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('已刪除'),
-        behavior: SnackBarBehavior.floating,
-      ),
+      const SnackBar(content: Text('已刪除'), behavior: SnackBarBehavior.floating),
     );
   }
 
   /// Reorder only in manual sort + folder/uncategorized + no search.
   bool get _itemListReorder =>
-      _sortMode == HomeSortMode.manual &&
-      _folderFilter != null &&
-      !_hasSearch;
+      _sortMode == HomeSortMode.manual && _folderFilter != null && !_hasSearch;
 
   /// Mixed folder tiles: only "全部" + 手動 + 無搜尋.
   bool _useMixedHome(HomeSortMode sortMode) => useMixedHomeLayout(
-        folderFilter: _folderFilter,
-        sortMode: sortMode,
-        searchQuery: _searchQuery,
-      );
+    folderFilter: _folderFilter,
+    sortMode: sortMode,
+    searchQuery: _searchQuery,
+  );
 
   Future<void> _onReorder(
     int oldIndex,
@@ -282,22 +283,43 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
-  Future<void> _onIncrement(Item item) async {
-    await ref.read(itemsNotifierProvider.notifier).incrementProgress(item.id);
-    if (!mounted) return;
-    final updated = ref
-        .read(itemsNotifierProvider)
-        .where((i) => i.id == item.id)
-        .firstOrNull;
-    final label = updated != null
-        ? '${updated.currentUnits}/${updated.totalUnits ?? '?'} ${updated.unitLabel}'
-        : '+1';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('${item.title} → $label'),
-        duration: const Duration(milliseconds: 900),
-        behavior: SnackBarBehavior.floating,
-      ),
+  Future<void> _onIncrement(Item item) =>
+      incrementWithJuice(context, ref, item);
+
+  bool get _hotkeysEnabled =>
+      !_selectionMode && !_searchOpen && !_searchFocus.hasFocus;
+
+  void _moveFocus(int delta, List<Item> filtered) {
+    if (!_hotkeysEnabled || filtered.isEmpty) return;
+    setState(() {
+      if (_focusIndex < 0) {
+        _focusIndex = delta >= 0 ? 0 : filtered.length - 1;
+      } else {
+        _focusIndex = (_focusIndex + delta).clamp(0, filtered.length - 1);
+      }
+    });
+  }
+
+  void _openFocused(List<Item> filtered) {
+    if (!_hotkeysEnabled || _focusIndex < 0 || _focusIndex >= filtered.length) {
+      return;
+    }
+    context.push('/item/${filtered[_focusIndex].id}');
+  }
+
+  Future<void> _incrementFocused(List<Item> filtered) async {
+    if (!_hotkeysEnabled || _focusIndex < 0 || _focusIndex >= filtered.length) {
+      return;
+    }
+    await _onIncrement(filtered[_focusIndex]);
+  }
+
+  void _openGacha(List<Item> allItems) {
+    if (!_hotkeysEnabled || allItems.isEmpty) return;
+    showPosterGachaDialog(
+      context,
+      items: allItems,
+      onOpenItem: (item) => context.push('/item/${item.id}'),
     );
   }
 
@@ -322,19 +344,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Future<void> _dropIntoFolder(Item item, String? folderId) async {
-    await ref.read(itemsNotifierProvider.notifier).moveToFolder(
-          item.id,
-          folderId,
-        );
+    await ref
+        .read(itemsNotifierProvider.notifier)
+        .moveToFolder(item.id, folderId);
     if (!mounted) return;
     final name = folderId == null
         ? '未分類'
         : (ref
-                .read(foldersNotifierProvider)
-                .where((f) => f.id == folderId)
-                .firstOrNull
-                ?.name ??
-            '資料夾');
+                  .read(foldersNotifierProvider)
+                  .where((f) => f.id == folderId)
+                  .firstOrNull
+                  ?.name ??
+              '資料夾');
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('已移至「$name」'),
@@ -372,9 +393,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       : null,
                 ),
                 title: Text(
-                  item.pinTier == PinTier.watching
-                      ? '✓ 正在追'
-                      : '釘選到正在追',
+                  item.pinTier == PinTier.watching ? '✓ 正在追' : '釘選到正在追',
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -394,9 +413,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       : null,
                 ),
                 title: Text(
-                  item.pinTier == PinTier.priority
-                      ? '✓ 優先追'
-                      : '釘選到優先追',
+                  item.pinTier == PinTier.priority ? '✓ 優先追' : '釘選到優先追',
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -469,10 +486,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                   },
                 ),
               ListTile(
-                leading:
-                    const Icon(Icons.delete_outline, color: AppColors.danger),
-                title:
-                    const Text('刪除', style: TextStyle(color: AppColors.danger)),
+                leading: Icon(Icons.delete_outline, color: AppColors.danger),
+                title: Text('刪除', style: TextStyle(color: AppColors.danger)),
                 onTap: () {
                   Navigator.pop(ctx);
                   _confirmDeleteOne(item);
@@ -513,7 +528,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       ),
     );
     if (result == null) return;
-    await ref.read(itemsNotifierProvider.notifier).updateRemark(item.id, result);
+    await ref
+        .read(itemsNotifierProvider.notifier)
+        .updateRemark(item.id, result);
   }
 
   Future<void> _setSortMode(HomeSortMode mode) async {
@@ -545,6 +562,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final gridItems = filtered;
     final allTags = ref.read(itemsRepositoryProvider).allTags();
 
+    final safeFocus = _focusIndex >= gridItems.length
+        ? (gridItems.isEmpty ? -1 : gridItems.length - 1)
+        : _focusIndex;
+    if (safeFocus != _focusIndex) {
+      // Defer mutation out of build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _focusIndex = safeFocus);
+      });
+    }
+    final focusedId = (safeFocus >= 0 && safeFocus < gridItems.length)
+        ? gridItems[safeFocus].id
+        : null;
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.slash): _onSlashShortcut,
@@ -553,243 +583,233 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             _selectAllFiltered(filtered),
         const SingleActivator(LogicalKeyboardKey.keyA, meta: true): () =>
             _selectAllFiltered(filtered),
+        // Game-style hotkeys (disabled during search / multi-select).
+        const SingleActivator(LogicalKeyboardKey.keyJ): () =>
+            _moveFocus(1, gridItems),
+        const SingleActivator(LogicalKeyboardKey.keyK): () =>
+            _moveFocus(-1, gridItems),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            _moveFocus(1, gridItems),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            _moveFocus(-1, gridItems),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+            _moveFocus(1, gridItems),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+            _moveFocus(-1, gridItems),
+        const SingleActivator(LogicalKeyboardKey.enter): () =>
+            _openFocused(gridItems),
+        const SingleActivator(LogicalKeyboardKey.keyO): () =>
+            _openFocused(gridItems),
+        const SingleActivator(LogicalKeyboardKey.equal): () =>
+            _incrementFocused(gridItems),
+        const SingleActivator(LogicalKeyboardKey.equal, shift: true): () =>
+            _incrementFocused(gridItems),
+        const SingleActivator(LogicalKeyboardKey.numpadAdd): () =>
+            _incrementFocused(gridItems),
+        const SingleActivator(LogicalKeyboardKey.add): () =>
+            _incrementFocused(gridItems),
+        const SingleActivator(LogicalKeyboardKey.keyG): () =>
+            _openGacha(items),
       },
       child: Focus(
         focusNode: _pageFocus,
         autofocus: true,
         child: AppScaffold(
-      body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 8, 2),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _selectionMode
-                          ? '已選 ${_selectedIds.length}'
-                          : '媒體庫',
-                      style: AppTypography.display.copyWith(
-                        fontSize: _selectionMode ? 20 : 24,
+          body: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 10, 8, 2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _selectionMode ? '已選 ${_selectedIds.length}' : '媒體庫',
+                          style: AppTypography.display.copyWith(
+                            fontSize: _selectionMode ? 20 : 24,
+                          ),
+                        ),
                       ),
-                    ),
+                      if (_selectionMode) ...[
+                        TextButton(
+                          onPressed: _exitSelection,
+                          child: const Text('取消'),
+                        ),
+                        TextButton(
+                          onPressed: _selectedIds.isEmpty
+                              ? null
+                              : _deleteSelected,
+                          child: Text(
+                            '刪除',
+                            style: TextStyle(
+                              color: _selectedIds.isEmpty
+                                  ? AppColors.inkMuted
+                                  : AppColors.danger,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ] else ...[
+                        _HeaderIcon(
+                          icon: _searchOpen || _hasSearch
+                              ? Icons.search_off
+                              : Icons.search,
+                          onTap: () {
+                            if (_searchOpen || _hasSearch) {
+                              _closeSearch();
+                            } else {
+                              _openSearch();
+                            }
+                          },
+                        ),
+                        _HeaderIcon(
+                          icon: store.libraryViewMode == 'shelf'
+                              ? Icons.grid_view_outlined
+                              : Icons.collections_bookmark_outlined,
+                          onTap: () async {
+                            await store.setLibraryViewMode(
+                              store.libraryViewMode == 'shelf'
+                                  ? 'wall'
+                                  : 'shelf',
+                            );
+                            setState(() {});
+                          },
+                        ),
+                        PopupMenuButton<String>(
+                          tooltip: '更多',
+                          icon: Icon(
+                            Icons.more_horiz,
+                            color: AppColors.inkSecondary,
+                          ),
+                          onSelected: (value) {
+                            if (value.startsWith('sort:')) {
+                              final name = value.substring(5);
+                              final mode = HomeSortMode.values.firstWhere(
+                                (m) => m.name == name,
+                                orElse: () => HomeSortMode.manual,
+                              );
+                              _setSortMode(mode);
+                              return;
+                            }
+                            switch (value) {
+                              case 'dir:asc':
+                                _setSortAscending(true);
+                              case 'dir:desc':
+                                _setSortAscending(false);
+                              case 'select':
+                                setState(() => _selectionMode = true);
+                              case 'stats':
+                                context.push('/stats');
+                            }
+                          },
+                          itemBuilder: (ctx) {
+                            final dirLabel = sortMode == HomeSortMode.manual
+                                ? '手動'
+                                : (sortAscending ? '升序' : '降序');
+                            return [
+                              PopupMenuItem(
+                                enabled: false,
+                                child: Text(
+                                  '排序 · ${sortMode.label} · $dirLabel',
+                                  style: AppTypography.micro,
+                                ),
+                              ),
+                              for (final m in HomeSortMode.values)
+                                PopupMenuItem(
+                                  value: 'sort:${m.name}',
+                                  child: Text(
+                                    m == sortMode ? '✓ ${m.label}' : m.label,
+                                  ),
+                                ),
+                              const PopupMenuDivider(),
+                              PopupMenuItem(
+                                value: 'dir:desc',
+                                enabled: sortMode != HomeSortMode.manual,
+                                child: Text(
+                                  !sortAscending &&
+                                          sortMode != HomeSortMode.manual
+                                      ? '✓ 降序'
+                                      : '降序',
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'dir:asc',
+                                enabled: sortMode != HomeSortMode.manual,
+                                child: Text(
+                                  sortAscending &&
+                                          sortMode != HomeSortMode.manual
+                                      ? '✓ 升序'
+                                      : '升序',
+                                ),
+                              ),
+                              const PopupMenuDivider(),
+                              const PopupMenuItem(
+                                value: 'select',
+                                child: Text('選擇'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'stats',
+                                child: Text('統計'),
+                              ),
+                            ];
+                          },
+                        ),
+                      ],
+                    ],
                   ),
-                  if (_selectionMode) ...[
-                    TextButton(
-                      onPressed: _exitSelection,
-                      child: const Text('取消'),
-                    ),
-                    TextButton(
-                      onPressed:
-                          _selectedIds.isEmpty ? null : _deleteSelected,
-                      child: Text(
-                        '刪除',
-                        style: TextStyle(
-                          color: _selectedIds.isEmpty
-                              ? AppColors.inkMuted
-                              : AppColors.danger,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ] else ...[
-                    _HeaderIcon(
-                      icon: _searchOpen || _hasSearch
-                          ? Icons.search_off
-                          : Icons.search,
-                      onTap: () {
-                        if (_searchOpen || _hasSearch) {
-                          _closeSearch();
-                        } else {
-                          _openSearch();
-                        }
-                      },
-                    ),
-                    PopupMenuButton<String>(
-                      tooltip: '更多',
-                      icon: const Icon(
-                        Icons.more_horiz,
-                        color: AppColors.inkSecondary,
-                      ),
-                      onSelected: (value) {
-                        if (value.startsWith('sort:')) {
-                          final name = value.substring(5);
-                          final mode = HomeSortMode.values.firstWhere(
-                            (m) => m.name == name,
-                            orElse: () => HomeSortMode.manual,
-                          );
-                          _setSortMode(mode);
-                          return;
-                        }
-                        switch (value) {
-                          case 'dir:asc':
-                            _setSortAscending(true);
-                          case 'dir:desc':
-                            _setSortAscending(false);
-                          case 'select':
-                            setState(() => _selectionMode = true);
-                          case 'stats':
-                            context.push('/stats');
-                        }
-                      },
-                      itemBuilder: (ctx) {
-                        final dirLabel = sortMode == HomeSortMode.manual
-                            ? '手動'
-                            : (sortAscending ? '升序' : '降序');
-                        return [
-                          PopupMenuItem(
-                            enabled: false,
-                            child: Text(
-                              '排序 · ${sortMode.label} · $dirLabel',
-                              style: AppTypography.micro,
-                            ),
-                          ),
-                          for (final m in HomeSortMode.values)
-                            PopupMenuItem(
-                              value: 'sort:${m.name}',
-                              child: Text(
-                                m == sortMode ? '✓ ${m.label}' : m.label,
-                              ),
-                            ),
-                          const PopupMenuDivider(),
-                          PopupMenuItem(
-                            value: 'dir:desc',
-                            enabled: sortMode != HomeSortMode.manual,
-                            child: Text(
-                              !sortAscending &&
-                                      sortMode != HomeSortMode.manual
-                                  ? '✓ 降序'
-                                  : '降序',
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'dir:asc',
-                            enabled: sortMode != HomeSortMode.manual,
-                            child: Text(
-                              sortAscending &&
-                                      sortMode != HomeSortMode.manual
-                                  ? '✓ 升序'
-                                  : '升序',
-                            ),
-                          ),
-                          const PopupMenuDivider(),
-                          const PopupMenuItem(
-                            value: 'select',
-                            child: Text('選擇'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'stats',
-                            child: Text('統計'),
-                          ),
-                        ];
-                      },
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Expanded(
-              child: NestedScrollView(
-                headerSliverBuilder: (context, innerBoxIsScrolled) {
-                  return [
-                    if (!_selectionMode && (_searchOpen || _hasSearch))
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                          child: TextField(
-                            controller: _searchController,
-                            focusNode: _searchFocus,
-                            onChanged: (_) => setState(() {}),
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              hintText: '搜尋架上作品…',
-                              isDense: true,
-                              filled: true,
-                              fillColor: AppColors.paperElevated,
-                              prefixIcon: const Icon(Icons.search, size: 20),
-                              suffixIcon: _hasSearch
-                                  ? IconButton(
-                                      icon: const Icon(Icons.clear, size: 18),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        setState(() {});
-                                      },
-                                    )
-                                  : IconButton(
-                                      icon: const Icon(Icons.close, size: 18),
-                                      onPressed: _closeSearch,
-                                    ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: BorderSide.none,
+                ),
+                Expanded(
+                  child: NestedScrollView(
+                    headerSliverBuilder: (context, innerBoxIsScrolled) {
+                      return [
+                        if (!_selectionMode && (_searchOpen || _hasSearch))
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                              child: TextField(
+                                controller: _searchController,
+                                focusNode: _searchFocus,
+                                onChanged: (_) => setState(() {}),
+                                textInputAction: TextInputAction.search,
+                                decoration: InputDecoration(
+                                  hintText: '搜尋架上作品…',
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: AppColors.paperElevated,
+                                  prefixIcon: const Icon(
+                                    Icons.search,
+                                    size: 20,
+                                  ),
+                                  suffixIcon: _hasSearch
+                                      ? IconButton(
+                                          icon: const Icon(
+                                            Icons.clear,
+                                            size: 18,
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            setState(() {});
+                                          },
+                                        )
+                                      : IconButton(
+                                          icon: const Icon(
+                                            Icons.close,
+                                            size: 18,
+                                          ),
+                                          onPressed: _closeSearch,
+                                        ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: 36,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          children: [
-                            PaperFilterChip(
-                              label: '全部',
-                              selected: _typeFilter == null,
-                              accent: AppColors.inkPrimary,
-                              onTap: () =>
-                                  setState(() => _typeFilter = null),
-                            ),
-                            const SizedBox(width: 6),
-                            CategoryChip(
-                              category: ItemCategory.anime,
-                              selected: _typeFilter == ItemCategory.anime,
-                              onTap: () => setState(() => _typeFilter =
-                                  _typeFilter == ItemCategory.anime
-                                      ? null
-                                      : ItemCategory.anime),
-                            ),
-                            const SizedBox(width: 6),
-                            CategoryChip(
-                              category: ItemCategory.manga,
-                              selected: _typeFilter == ItemCategory.manga,
-                              onTap: () => setState(() => _typeFilter =
-                                  _typeFilter == ItemCategory.manga
-                                      ? null
-                                      : ItemCategory.manga),
-                            ),
-                            const SizedBox(width: 6),
-                            CategoryChip(
-                              category: ItemCategory.lightNovel,
-                              selected:
-                                  _typeFilter == ItemCategory.lightNovel,
-                              onTap: () => setState(() => _typeFilter =
-                                  _typeFilter == ItemCategory.lightNovel
-                                      ? null
-                                      : ItemCategory.lightNovel),
-                            ),
-                            const SizedBox(width: 6),
-                            CategoryChip(
-                              category: ItemCategory.game,
-                              selected: _typeFilter == ItemCategory.game,
-                              onTap: () => setState(() => _typeFilter =
-                                  _typeFilter == ItemCategory.game
-                                      ? null
-                                      : ItemCategory.game),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    if (allTags.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 4),
+                        SliverToBoxAdapter(
                           child: SizedBox(
-                            height: 32,
+                            height: 36,
                             child: ListView(
                               scrollDirection: Axis.horizontal,
                               padding: const EdgeInsets.symmetric(
@@ -797,96 +817,165 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               ),
                               children: [
                                 PaperFilterChip(
-                                  label: '全部標籤',
-                                  selected: _tagFilter == null,
+                                  label: '全部',
+                                  selected: _typeFilter == null,
                                   accent: AppColors.inkPrimary,
                                   onTap: () =>
-                                      setState(() => _tagFilter = null),
+                                      setState(() => _typeFilter = null),
                                 ),
                                 const SizedBox(width: 6),
-                                PaperFilterChip(
-                                  label: '無標籤',
-                                  selected: _tagFilter != null &&
-                                      _tagFilter!.isEmpty,
-                                  accent: AppColors.inkMuted,
-                                  onTap: () =>
-                                      setState(() => _tagFilter = ''),
-                                ),
-                                for (final t in allTags) ...[
-                                  const SizedBox(width: 6),
-                                  PaperFilterChip(
-                                    label: t,
-                                    selected: _tagFilter == t,
-                                    accent: AppColors.lightNovel,
-                                    onTap: () => setState(
-                                      () => _tagFilter =
-                                          _tagFilter == t ? null : t,
-                                    ),
+                                CategoryChip(
+                                  category: ItemCategory.anime,
+                                  selected: _typeFilter == ItemCategory.anime,
+                                  onTap: () => setState(
+                                    () => _typeFilter =
+                                        _typeFilter == ItemCategory.anime
+                                        ? null
+                                        : ItemCategory.anime,
                                   ),
-                                ],
+                                ),
+                                const SizedBox(width: 6),
+                                CategoryChip(
+                                  category: ItemCategory.manga,
+                                  selected: _typeFilter == ItemCategory.manga,
+                                  onTap: () => setState(
+                                    () => _typeFilter =
+                                        _typeFilter == ItemCategory.manga
+                                        ? null
+                                        : ItemCategory.manga,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                CategoryChip(
+                                  category: ItemCategory.lightNovel,
+                                  selected:
+                                      _typeFilter == ItemCategory.lightNovel,
+                                  onTap: () => setState(
+                                    () => _typeFilter =
+                                        _typeFilter == ItemCategory.lightNovel
+                                        ? null
+                                        : ItemCategory.lightNovel,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                CategoryChip(
+                                  category: ItemCategory.game,
+                                  selected: _typeFilter == ItemCategory.game,
+                                  onTap: () => setState(
+                                    () => _typeFilter =
+                                        _typeFilter == ItemCategory.game
+                                        ? null
+                                        : ItemCategory.game,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 4, bottom: 4),
-                        child: FolderChipBar(
-                          selectedFolderFilter: _folderFilter,
-                          onSelected: _setFolderFilter,
-                          dropHighlightFolderId: _dropHighlightFolderId,
-                          onItemDropped: _dropIntoFolder,
-                          onDragEnterFolder: (id) => setState(
-                            () => _dropHighlightFolderId = id,
+                        if (allTags.isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: SizedBox(
+                                height: 32,
+                                child: ListView(
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                  children: [
+                                    PaperFilterChip(
+                                      label: '全部標籤',
+                                      selected: _tagFilter == null,
+                                      accent: AppColors.inkPrimary,
+                                      onTap: () =>
+                                          setState(() => _tagFilter = null),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    PaperFilterChip(
+                                      label: '無標籤',
+                                      selected:
+                                          _tagFilter != null &&
+                                          _tagFilter!.isEmpty,
+                                      accent: AppColors.inkMuted,
+                                      onTap: () =>
+                                          setState(() => _tagFilter = ''),
+                                    ),
+                                    for (final t in allTags) ...[
+                                      const SizedBox(width: 6),
+                                      PaperFilterChip(
+                                        label: t,
+                                        selected: _tagFilter == t,
+                                        accent: AppColors.lightNovel,
+                                        onTap: () => setState(
+                                          () => _tagFilter = _tagFilter == t
+                                              ? null
+                                              : t,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
-                          onDragLeaveFolder: () => setState(
-                            () => _dropHighlightFolderId = null,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_hasSearch)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                          child: Text(
-                            '搜尋「${_searchQuery.trim()}」· ${filtered.length} 筆',
-                            style: AppTypography.micro.copyWith(
-                              color: AppColors.inkMuted,
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4, bottom: 4),
+                            child: FolderChipBar(
+                              selectedFolderFilter: _folderFilter,
+                              onSelected: _setFolderFilter,
+                              dropHighlightFolderId: _dropHighlightFolderId,
+                              onItemDropped: _dropIntoFolder,
+                              onDragEnterFolder: (id) =>
+                                  setState(() => _dropHighlightFolderId = id),
+                              onDragLeaveFolder: () =>
+                                  setState(() => _dropHighlightFolderId = null),
                             ),
                           ),
                         ),
-                      ),
-                  ];
-                },
-                body: _buildBody(
-                  items: items,
-                  folders: folders,
-                  filtered: gridItems,
-                  layout: layout,
-                  sortMode: sortMode,
+                        if (_hasSearch)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                              child: Text(
+                                '搜尋「${_searchQuery.trim()}」· ${filtered.length} 筆',
+                                style: AppTypography.micro.copyWith(
+                                  color: AppColors.inkMuted,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ];
+                    },
+                    body: _buildBody(
+                      items: items,
+                      folders: folders,
+                      filtered: gridItems,
+                      layout: layout,
+                      sortMode: sortMode,
+                      focusedItemId: focusedId,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
+          floatingActionButton: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: AppShadows.fab,
+            ),
+            child: FloatingActionButton.extended(
+              onPressed: () => context.push('/search'),
+              icon: const Icon(Icons.add),
+              label: const Text('加入架上'),
+              backgroundColor: AppColors.accent,
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
+          ),
         ),
-      ),
-      floatingActionButton: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: AppShadows.fab,
-        ),
-        child: FloatingActionButton.extended(
-          onPressed: () => context.push('/search'),
-          icon: const Icon(Icons.add),
-          label: const Text('加入架上'),
-          backgroundColor: AppColors.anime,
-          foregroundColor: Colors.white,
-          elevation: 0,
-        ),
-      ),
-    ),
       ),
     );
   }
@@ -897,6 +986,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     required List<Item> filtered,
     required ({int Function(double width) columns, double aspectRatio}) layout,
     required HomeSortMode sortMode,
+    String? focusedItemId,
   }) {
     if (_useMixedHome(sortMode)) {
       final cells = buildHomeCells(
@@ -923,7 +1013,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 FolderHomeCell(
                   :final folder,
                   :final previewItems,
-                  :final count
+                  :final count,
                 ) =>
                   DragTarget<Item>(
                     onWillAcceptWithDetails: (d) {
@@ -944,10 +1034,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                         folder: folder,
                         previewItems: previewItems,
                         count: count,
-                        isDropHighlight: candidate.isNotEmpty ||
+                        isDropHighlight:
+                            candidate.isNotEmpty ||
                             _dropHighlightFolderId == folder.id,
-                        onTap: () =>
-                            _setFolderFilter(folder.id),
+                        onTap: () => _setFolderFilter(folder.id),
                         onLongPress: () {
                           // folder chip bar already has actions; reuse open via filter
                         },
@@ -963,6 +1053,22 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     }
 
     if (filtered.isEmpty) return _emptyState();
+
+    // 書架視圖：display-only（多選 / 手動排序自動落返海報牆）。
+    final store = ref.read(goalSettingsStoreProvider);
+    if (store.libraryViewMode == 'shelf' &&
+        !_selectionMode &&
+        sortMode != HomeSortMode.manual) {
+      final density = store.homeGridDensity;
+      return LibraryBookshelf(
+        items: filtered,
+        density: density,
+        imageFit: _posterFit,
+        focusedItemId: focusedItemId,
+        onOpenItem: (item) => context.push('/item/${item.id}'),
+        onIncrement: _onIncrement,
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1003,7 +1109,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           itemCount: filtered.length,
           itemBuilder: (_, i) => sortMode == HomeSortMode.manual
               ? _draggableItemCard(filtered[i])
-              : _itemCard(filtered[i], longPressOpensMenu: true),
+              : FadeSlideIn(
+                  index: i,
+                  child: _itemCard(filtered[i], longPressOpensMenu: true),
+                ),
         );
       },
     );
@@ -1041,12 +1150,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
-  Widget _itemCard(
-    Item item, {
-    Key? key,
-    required bool longPressOpensMenu,
-  }) {
+  Widget _itemCard(Item item, {Key? key, required bool longPressOpensMenu}) {
     final imageFit = _posterFit;
+    final isKbFocus =
+        !_selectionMode && _focusIndex >= 0 && item.id == _focusedItemIdHint;
     if (_selectionMode) {
       final selected = _selectedIds.contains(item.id);
       return Stack(
@@ -1073,9 +1180,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     : AppColors.paperElevated.withValues(alpha: 0.94),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected
-                      ? AppColors.success
-                      : AppColors.borderSubtle,
+                  color: selected ? AppColors.success : AppColors.borderSubtle,
                   width: 1.5,
                 ),
                 boxShadow: AppShadows.soft,
@@ -1090,7 +1195,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         ],
       );
     }
-    return PosterCard(
+    final card = PosterCard(
       key: key,
       item: item,
       density: PosterCardDensity.poster,
@@ -1100,6 +1205,35 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       onMenu: () => _showItemMenu(item),
       longPressOpensMenu: longPressOpensMenu,
     );
+    if (!isKbFocus) return card;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.accent, width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.accent.withValues(alpha: 0.35),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: card,
+    );
+  }
+
+  /// Id of the keyboard-focused item in the last built filtered list.
+  String? get _focusedItemIdHint {
+    // Resolved in build via gridItems; here recompute from current filters.
+    final items = ref.read(itemsNotifierProvider);
+    final store = ref.read(goalSettingsStoreProvider);
+    final filtered = _filterItems(
+      items,
+      store.homeSortMode,
+      sortAscending: store.homeSortAscending,
+    );
+    if (_focusIndex < 0 || _focusIndex >= filtered.length) return null;
+    return filtered[_focusIndex].id;
   }
 
   Widget _emptyState() {
@@ -1113,11 +1247,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.search_off,
-                  size: 56,
-                  color: AppColors.inkMuted,
-                ),
+                Icon(Icons.search_off, size: 56, color: AppColors.inkMuted),
                 const SizedBox(height: 16),
                 Text(
                   '沒有符合「$q」的作品',
@@ -1179,9 +1309,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                isFolderEmpty
-                    ? '把作品拖進資料夾，或用 ⋮ 移入'
-                    : '搜尋後放上第一張海報',
+                isFolderEmpty ? '把作品拖進資料夾，或用 ⋮ 移入' : '搜尋後放上第一張海報',
                 textAlign: TextAlign.center,
                 style: AppTypography.caption,
               ),
@@ -1219,5 +1347,3 @@ class _HeaderIcon extends StatelessWidget {
     );
   }
 }
-
-

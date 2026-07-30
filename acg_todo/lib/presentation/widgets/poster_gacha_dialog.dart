@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/core/utils/item_display.dart';
 import 'package:acg_todo/domain/entities/item.dart';
+import 'package:acg_todo/domain/services/gacha_rarity.dart';
 import 'package:acg_todo/presentation/home/home_hero_pool.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
@@ -27,18 +29,16 @@ Future<void> showPosterGachaDialog(
     barrierColor: Colors.black.withValues(alpha: 0.68),
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (ctx, a1, a2) {
-      return PosterGachaDialog(
-        items: items,
-        onOpenItem: onOpenItem,
-      );
+      return PosterGachaDialog(items: items, onOpenItem: onOpenItem);
     },
     transitionBuilder: (ctx, anim, _, child) {
       return FadeTransition(
         opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
         child: ScaleTransition(
-          scale: Tween(begin: 0.92, end: 1.0).animate(
-            CurvedAnimation(parent: anim, curve: Curves.easeOutBack),
-          ),
+          scale: Tween(
+            begin: 0.92,
+            end: 1.0,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutBack)),
           child: child,
         ),
       );
@@ -68,6 +68,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
   bool _rolling = true;
   Item? _display;
   Item? _result;
+  GachaRarity? _rarity;
 
   List<Item> get _pool {
     final withArt = widget.items
@@ -80,8 +81,9 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
   @override
   void initState() {
     super.initState();
-    _confetti =
-        ConfettiController(duration: const Duration(milliseconds: 1400));
+    _confetti = ConfettiController(
+      duration: const Duration(milliseconds: 1800),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _startRoll());
   }
 
@@ -105,6 +107,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
     setState(() {
       _rolling = true;
       _result = null;
+      _rarity = null;
       _rollStep = 0;
       _display = pool[_rng.nextInt(pool.length)];
     });
@@ -118,10 +121,12 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
       final nextDelay = (50 + _rollStep * 18).clamp(50, 320);
       if (_rollStep >= 18) {
         final result = pool[_rng.nextInt(pool.length)];
+        final rarity = rollGachaRarity(_rng);
         setState(() {
           _rolling = false;
           _display = result;
           _result = result;
+          _rarity = rarity;
         });
         _confetti.play();
         return;
@@ -129,6 +134,12 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
       setState(() => _display = pool[_rng.nextInt(pool.length)]);
       _scheduleNext(pool, nextDelay);
     });
+  }
+
+  Color get _rarityColor {
+    final r = _rarity;
+    if (r == null) return AppColors.accent;
+    return Color(gachaRarityArgb(r));
   }
 
   Future<void> _setAsHomeHero(Item item) async {
@@ -151,7 +162,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
     final shown = _display;
     final color = shown != null
         ? AppColors.getTypeColor(shown.type)
-        : AppColors.anime;
+        : AppColors.accent;
     final title = shown != null
         ? displayTitle(shown.title, simpToTrad: s2t)
         : '';
@@ -180,7 +191,11 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  _rolling ? '抽海報中…' : '抽到了！',
+                  _rolling
+                      ? '抽海報中…'
+                      : (_rarity == GachaRarity.ssr
+                            ? 'SSR！今日命運海報'
+                            : '抽到了！'),
                   style: AppTypography.title.copyWith(
                     color: Colors.white,
                     fontSize: 20,
@@ -188,8 +203,12 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '純娛樂 · 不影響釘選',
-                  style: AppTypography.micro.copyWith(color: Colors.white70),
+                  _rarity == null
+                      ? '純娛樂 · 不影響釘選'
+                      : '${_rarity!.label} · ${_rarity!.flavor} · 純娛樂不改釘選',
+                  style: AppTypography.micro.copyWith(
+                    color: _rarity == null ? Colors.white70 : _rarityColor,
+                  ),
                 ),
                 const SizedBox(height: 14),
                 // Clip so confetti/shadow cannot paint over the button row.
@@ -206,18 +225,20 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _result != null
-                              ? AppColors.anime
-                              : Colors.white24,
-                          width: _result != null ? 2.5 : 1,
+                          color: _result != null ? _rarityColor : Colors.white24,
+                          width: _result != null
+                              ? (1.5 + (_rarity?.weight ?? 1) * 0.7)
+                              : 1,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: (_result != null
-                                    ? AppColors.anime
-                                    : Colors.black)
-                                .withValues(alpha: _result != null ? 0.5 : 0.4),
-                            blurRadius: _result != null ? 32 : 24,
+                            color: (_result != null ? _rarityColor : Colors.black)
+                                .withValues(
+                                  alpha: _result != null ? 0.55 : 0.4,
+                                ),
+                            blurRadius: _result != null
+                                ? 20.0 + (_rarity?.weight ?? 1) * 6
+                                : 24,
                             offset: const Offset(0, 10),
                           ),
                         ],
@@ -228,13 +249,30 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                           fit: StackFit.expand,
                           children: [
                             if (shown != null)
-                              PosterImageWidget(
+                              TweenAnimationBuilder<double>(
                                 key: ValueKey(
-                                  'gacha_${shown.id}_$_rollStep',
+                                  'gacha_blur_${shown.id}_$_rolling',
                                 ),
-                                posterUrl: shown.posterUrl,
-                                type: shown.type,
-                                fit: BoxFit.cover,
+                                duration: const Duration(milliseconds: 500),
+                                curve: Curves.easeOut,
+                                // Rolling: constant motion blur; reveal: 6→0 收斂。
+                                tween: Tween(begin: 6, end: _rolling ? 4 : 0),
+                                builder: (context, blur, child) {
+                                  if (blur < 0.2) return child!;
+                                  return ImageFiltered(
+                                    imageFilter: ui.ImageFilter.blur(
+                                      sigmaX: blur,
+                                      sigmaY: blur,
+                                    ),
+                                    child: child!,
+                                  );
+                                },
+                                child: PosterImageWidget(
+                                  key: ValueKey('gacha_${shown.id}_$_rollStep'),
+                                  posterUrl: shown.posterUrl,
+                                  type: shown.type,
+                                  fit: BoxFit.cover,
+                                ),
                               )
                             else
                               const ColoredBox(color: Color(0xFF2C2416)),
@@ -272,6 +310,40 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                                   ),
                                 ),
                               ),
+                            if (_rarity != null && !_rolling)
+                              Positioned(
+                                top: 10,
+                                right: 10,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: _rarityColor.withValues(alpha: 0.92),
+                                    borderRadius: BorderRadius.circular(8),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _rarityColor.withValues(
+                                          alpha: 0.5,
+                                        ),
+                                        blurRadius: 10,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    child: Text(
+                                      _rarity!.label,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 13,
+                                        letterSpacing: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -282,13 +354,15 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                         confettiController: _confetti,
                         blastDirectionality: BlastDirectionality.explosive,
                         shouldLoop: false,
-                        numberOfParticles: 24,
-                        maxBlastForce: 22,
+                        numberOfParticles:
+                            _rarity == GachaRarity.ssr ? 40 : 24,
+                        maxBlastForce: _rarity == GachaRarity.ssr ? 28 : 22,
                         minBlastForce: 6,
                         emissionFrequency: 0.06,
                         gravity: 0.18,
                         colors: [
                           color,
+                          _rarityColor,
                           AppColors.lightNovel,
                           AppColors.success,
                           const Color(0xFFE8B86D),

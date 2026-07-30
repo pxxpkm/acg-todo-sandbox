@@ -78,17 +78,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const SearchPage(),
-          transitionsBuilder: _slideTransition,
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
         path: '/item/:id',
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
-          child: ItemDetailPage(
-            itemId: state.pathParameters['id']!,
-          ),
-          transitionsBuilder: _slideTransition,
+          child: ItemDetailPage(itemId: state.pathParameters['id']!),
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
@@ -96,7 +94,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const ManualEntryPage(),
-          transitionsBuilder: _slideTransition,
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
@@ -104,7 +102,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const StatsPage(),
-          transitionsBuilder: _slideTransition,
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
@@ -112,7 +110,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const NotificationsPage(),
-          transitionsBuilder: _slideTransition,
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
@@ -128,7 +126,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const ImportCollectionPage(),
-          transitionsBuilder: _slideTransition,
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
@@ -136,15 +134,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const BatchAddPage(),
-          transitionsBuilder: _slideTransition,
+          transitionsBuilder: _softEnterTransition,
         ),
       ),
       GoRoute(
         path: '/pin/:tier',
         pageBuilder: (context, state) {
-          final tier = PinListPage.parseTier(
-                state.pathParameters['tier'],
-              ) ??
+          final tier =
+              PinListPage.parseTier(state.pathParameters['tier']) ??
               PinTier.watching;
           return CustomTransitionPage(
             key: state.pageKey,
@@ -155,9 +152,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           );
         },
         redirect: (context, state) {
-          final tier = PinListPage.parseTier(
-            state.pathParameters['tier'],
-          );
+          final tier = PinListPage.parseTier(state.pathParameters['tier']);
           if (tier == null) return '/';
           return null;
         },
@@ -175,22 +170,25 @@ Widget _fadeTransition(
   return FadeTransition(opacity: animation, child: child);
 }
 
-Widget _slideTransition(
+/// Full-screen routes: soft fade + slight settle-in scale (replaces hard
+/// slide 鈥?feels more like a page "arriving", pairs with the Hero poster).
+Widget _softEnterTransition(
   BuildContext context,
   Animation<double> animation,
   Animation<double> secondaryAnimation,
   Widget child,
 ) {
-  return SlideTransition(
-    position: Tween<Offset>(
-      begin: const Offset(1, 0),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-    child: child,
+  final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+  return FadeTransition(
+    opacity: curved,
+    child: ScaleTransition(
+      scale: Tween<double>(begin: 0.985, end: 1.0).animate(curved),
+      child: child,
+    ),
   );
 }
 
-/// Pin board → full list: fade only (no slide / Hero clutter).
+/// Pin board 鈫?full list: fade only (no slide / Hero clutter).
 Widget _pinFadeTransition(
   BuildContext context,
   Animation<double> animation,

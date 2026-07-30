@@ -23,9 +23,12 @@ import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
+import 'package:acg_todo/presentation/utils/increment_with_juice.dart';
 import 'package:acg_todo/presentation/widgets/deadline_editor_sheet.dart';
 import 'package:acg_todo/presentation/widgets/edit_total_units_dialog.dart';
 import 'package:acg_todo/presentation/widgets/item_editor_sheet.dart';
+import 'package:acg_todo/presentation/widgets/motion/arriving_spine.dart';
+import 'package:acg_todo/presentation/widgets/motion/tilt_card.dart';
 import 'package:acg_todo/presentation/widgets/move_to_folder_sheet.dart';
 import 'package:acg_todo/presentation/widgets/paper_filter_chip.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
@@ -53,8 +56,9 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   @override
   void initState() {
     super.initState();
-    _confettiController =
-        ConfettiController(duration: const Duration(seconds: 2));
+    _confettiController = ConfettiController(
+      duration: const Duration(seconds: 2),
+    );
     _remarkController = TextEditingController();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final item = ref
@@ -87,7 +91,9 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   void _onRemarkChanged(String value) {
     _remarkDebounce?.cancel();
     _remarkDebounce = Timer(const Duration(milliseconds: 600), () {
-      ref.read(itemsNotifierProvider.notifier).updateRemark(widget.itemId, value);
+      ref
+          .read(itemsNotifierProvider.notifier)
+          .updateRemark(widget.itemId, value);
     });
   }
 
@@ -137,9 +143,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     final item = items.where((i) => i.id == widget.itemId).firstOrNull;
 
     if (item == null) {
-      return const Scaffold(
-        body: Center(child: Text('項目不存在')),
-      );
+      return const Scaffold(body: Center(child: Text('項目不存在')));
     }
 
     final color = AppColors.getTypeColor(item.type);
@@ -234,8 +238,9 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               child: Builder(
                 builder: (context) {
                   ref.watch(dailyGoalTickProvider);
-                  final s2t =
-                      ref.watch(goalSettingsStoreProvider).titleSimpToTrad;
+                  final s2t = ref
+                      .watch(goalSettingsStoreProvider)
+                      .titleSimpToTrad;
                   return Text(
                     displayTitle(item.title, simpToTrad: s2t),
                     maxLines: 1,
@@ -286,11 +291,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
       padding: const EdgeInsets.fromLTRB(edge, edge, 8, edge),
       child: Align(
         alignment: Alignment.topCenter,
-        child: _PosterPane(
-          item: item,
-          width: size.width,
-          height: size.height,
-        ),
+        child: _PosterPane(item: item, width: size.width, height: size.height),
       ),
     );
 
@@ -307,13 +308,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                 children: [
                   _buildHeader(item, color),
                   const SizedBox(height: 12),
-                  _buildProgress(
-                    item,
-                    color,
-                    displayValue,
-                    hasTotal,
-                    total,
-                  ),
+                  _buildProgress(item, color, displayValue, hasTotal, total),
                   const SizedBox(height: 12),
                   _buildInfoPanel(item, color),
                 ],
@@ -339,10 +334,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [
-            posterCol,
-            panel,
-          ],
+          children: [posterCol, panel],
         ),
       ),
     );
@@ -390,9 +382,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
         const SizedBox(height: 16),
         content(_buildHeader(item, color)),
         const SizedBox(height: 12),
-        content(
-          _buildProgress(item, color, displayValue, hasTotal, total),
-        ),
+        content(_buildProgress(item, color, displayValue, hasTotal, total)),
         const SizedBox(height: 12),
         content(_buildInfoPanel(item, color)),
       ],
@@ -400,11 +390,11 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   }
 
   static String _statusLabel(String status) => switch (status) {
-        'completed' => '已完成',
-        'paused' => '暫停',
-        'dropped' => '棄坑',
-        _ => '進行中',
-      };
+    'completed' => '已完成',
+    'paused' => '暫停',
+    'dropped' => '棄坑',
+    _ => '進行中',
+  };
 
   Future<void> _cycleStatus(Item item) async {
     const order = ['in_progress', 'paused', 'dropped', 'completed'];
@@ -440,7 +430,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               ListTile(
                 title: Text(_statusLabel(s)),
                 trailing: item.status == s
-                    ? const Icon(Icons.check, color: AppColors.success)
+                    ? Icon(Icons.check, color: AppColors.success)
                     : null,
                 onTap: () => Navigator.pop(ctx, s),
               ),
@@ -468,7 +458,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                 ),
                 title: Text(t == PinTier.none ? '不釘選' : t.label),
                 trailing: item.pinTier == t
-                    ? const Icon(Icons.check, color: AppColors.success)
+                    ? Icon(Icons.check, color: AppColors.success)
                     : null,
                 onTap: () => Navigator.pop(ctx, t),
               ),
@@ -513,15 +503,13 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               accent: item.status == 'completed'
                   ? AppColors.success
                   : item.status == 'dropped'
-                      ? AppColors.danger
-                      : color,
+                  ? AppColors.danger
+                  : color,
               onTap: () => _cycleStatus(item),
               onLongPress: () => _pickStatus(item),
             ),
             PaperFilterChip(
-              label: item.pinTier == PinTier.none
-                  ? '釘選'
-                  : item.pinTier.label,
+              label: item.pinTier == PinTier.none ? '釘選' : item.pinTier.label,
               selected: item.pinTier.isPinned,
               accent: AppColors.lightNovel,
               icon: item.pinTier.isPinned
@@ -535,8 +523,8 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                 label: item.source == 'anilist'
                     ? 'AniList'
                     : item.source == 'bangumi'
-                        ? 'Bangumi'
-                        : item.source!,
+                    ? 'Bangumi'
+                    : item.source!,
                 selected: false,
                 accent: color,
               ),
@@ -555,10 +543,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                 onTap: () async {
                   final uri = Uri.tryParse(item.externalUrl!);
                   if (uri != null) {
-                    await launchUrl(
-                      uri,
-                      mode: LaunchMode.externalApplication,
-                    );
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
                   }
                 },
               ),
@@ -619,11 +604,27 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
           ? () => notifier.updateProgress(item.id, item.currentUnits - 1)
           : null,
       onIncrement: !hasTotal || (total != null && item.currentUnits < total)
-          ? () => notifier.updateProgress(item.id, item.currentUnits + 1)
+          ? () async {
+              final next = item.currentUnits + 1;
+              await notifier.updateProgress(item.id, next);
+              if (!mounted) return;
+              final updated = ref
+                  .read(itemsNotifierProvider)
+                  .where((i) => i.id == item.id)
+                  .firstOrNull;
+              final label = updated != null
+                  ? '${updated.currentUnits}/${updated.totalUnits ?? '?'} ${updated.unitLabel}'
+                  : '+1';
+              playProgressJuice(
+                context,
+                ref,
+                item: item,
+                progressLabel: label,
+              );
+            }
           : null,
       lastProgressLabel: _lastProgressLabel(item),
-      onBookmarkHere: () =>
-          notifier.bookmarkItem(item.id, item.currentUnits),
+      onBookmarkHere: () => notifier.bookmarkItem(item.id, item.currentUnits),
       onJumpToBookmark: item.bookmarkUnits != null
           ? () => notifier.updateProgress(item.id, item.bookmarkUnits!)
           : null,
@@ -636,12 +637,12 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     final folderName = item.folderId == null
         ? '未分類'
         : (folders.where((f) => f.id == item.folderId).firstOrNull?.name ??
-            '未分類');
+              '未分類');
     final deadlineLabel = item.deadline == null
         ? '未設定限期'
         : '${app_date.DateUtils.formatDate(item.deadline!)} · '
-            '${app_date.DateUtils.formatCountdown(item.deadline!)} · '
-            '${_remindLabel(item)}';
+              '${app_date.DateUtils.formatCountdown(item.deadline!)} · '
+              '${_remindLabel(item)}';
     final hasSummary = item.summary != null && item.summary!.isNotEmpty;
 
     final summaryBlock = hasSummary
@@ -717,11 +718,11 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
             contentPadding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.borderSubtle),
+              borderSide: BorderSide(color: AppColors.borderSubtle),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.borderSubtle),
+              borderSide: BorderSide(color: AppColors.borderSubtle),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
@@ -792,14 +793,14 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
           if (summaryBlock != null) ...[
             summaryBlock,
             const SizedBox(height: 10),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: AppColors.divider),
             const SizedBox(height: 10),
           ],
           tagsBlock,
           const SizedBox(height: 12),
           remarkBlock,
           const SizedBox(height: 12),
-          const Divider(height: 1, color: AppColors.divider),
+          Divider(height: 1, color: AppColors.divider),
           const SizedBox(height: 10),
           manageGrid,
           if (datesFooter != null) datesFooter,
@@ -817,8 +818,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   }) {
     return FilledButton(
       onPressed: isComplete
-          ? () =>
-              ref.read(itemsNotifierProvider.notifier).uncomplete(item.id)
+          ? () => ref.read(itemsNotifierProvider.notifier).uncomplete(item.id)
           : (!hasTotal ? null : () => _markComplete(item, total!)),
       style: FilledButton.styleFrom(
         backgroundColor: color,
@@ -826,16 +826,11 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
         disabledBackgroundColor: color.withValues(alpha: 0.28),
         disabledForegroundColor: Colors.white70,
         padding: const EdgeInsets.symmetric(vertical: 14),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
         isComplete ? '取消完成' : (hasTotal ? '標記完成' : '先設總量'),
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-        ),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -851,15 +846,9 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
       color: AppColors.paperElevated,
       elevation: 0,
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.divider)),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x122C2416),
-              blurRadius: 12,
-              offset: Offset(0, -4),
-            ),
-          ],
+          boxShadow: AppShadows.topBar,
         ),
         child: SafeArea(
           child: Padding(
@@ -956,35 +945,49 @@ class _PosterPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => showPosterFullscreen(
-          context,
-          posterUrl: item.posterUrl,
-          type: item.type,
-          title: item.title,
-        ),
-        child: Ink(
-          width: width,
-          height: height,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderSubtle),
-            boxShadow: AppShadows.card,
+    return TiltCard(
+      maxTiltDeg: 3,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => showPosterFullscreen(
+            context,
+            posterUrl: item.posterUrl,
+            type: item.type,
+            title: item.title,
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: Hero(
-              tag: item.id,
-              child: PosterImageWidget(
-                posterUrl: item.posterUrl,
-                type: item.type,
-                width: width,
-                height: height,
-                fit: BoxFit.cover,
-                borderRadius: BorderRadius.circular(13),
+          child: Ink(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.borderSubtle),
+              boxShadow: AppShadows.card,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: item.id,
+                    child: PosterImageWidget(
+                      posterUrl: item.posterUrl,
+                      type: item.type,
+                      width: width,
+                      height: height,
+                      fit: BoxFit.cover,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                  ),
+                  const Positioned(
+                    left: 0,
+                    top: 0,
+                    bottom: 0,
+                    child: ArrivingSpine(),
+                  ),
+                ],
               ),
             ),
           ),
