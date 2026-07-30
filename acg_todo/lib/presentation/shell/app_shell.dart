@@ -63,11 +63,10 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide =
-        MediaQuery.sizeOf(context).width >= kShellWideBreakpoint;
+    final wide = MediaQuery.sizeOf(context).width >= kShellWideBreakpoint;
     final index = navigationShell.currentIndex;
-    final title = kShellDestinations[index.clamp(0, kShellDestinations.length - 1)]
-        .label;
+    final title =
+        kShellDestinations[index.clamp(0, kShellDestinations.length - 1)].label;
 
     return Scaffold(
       backgroundColor: AppColors.paperBg,
@@ -82,11 +81,7 @@ class AppShell extends StatelessWidget {
             ),
       body: Row(
         children: [
-          if (wide)
-            _ShellRail(
-              selectedIndex: index,
-              onSelect: _go,
-            ),
+          if (wide) _ShellRail(selectedIndex: index, onSelect: _go),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,8 +99,7 @@ class AppShell extends StatelessWidget {
                               builder: (ctx) => IconButton(
                                 icon: const Icon(Icons.menu),
                                 color: AppColors.inkSecondary,
-                                onPressed: () =>
-                                    Scaffold.of(ctx).openDrawer(),
+                                onPressed: () => Scaffold.of(ctx).openDrawer(),
                               ),
                             ),
                             Expanded(
@@ -121,8 +115,7 @@ class AppShell extends StatelessWidget {
                       ),
                     ),
                   ),
-                if (!wide)
-                  const Divider(height: 1, color: AppColors.borderSubtle),
+                if (!wide) Divider(height: 1, color: AppColors.borderSubtle),
                 Expanded(child: navigationShell),
               ],
             ),
@@ -137,10 +130,7 @@ class _ShellRail extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
-  const _ShellRail({
-    required this.selectedIndex,
-    required this.onSelect,
-  });
+  const _ShellRail({required this.selectedIndex, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -156,18 +146,14 @@ class _ShellRail extends StatelessWidget {
               extended: extended,
               minExtendedWidth: 168,
               backgroundColor: AppColors.paperElevated,
-              indicatorColor: AppColors.anime.withValues(alpha: 0.14),
+              indicatorColor: AppColors.accent.withValues(alpha: 0.16),
               selectedIndex: selectedIndex,
               onDestinationSelected: onSelect,
               labelType: extended
                   ? NavigationRailLabelType.none
                   : NavigationRailLabelType.all,
-              selectedIconTheme: const IconThemeData(
-                color: AppColors.anime,
-              ),
-              unselectedIconTheme: const IconThemeData(
-                color: AppColors.inkSecondary,
-              ),
+              selectedIconTheme: IconThemeData(color: AppColors.accent),
+              unselectedIconTheme: IconThemeData(color: AppColors.inkSecondary),
               selectedLabelTextStyle: AppTypography.caption.copyWith(
                 color: AppColors.inkPrimary,
                 fontWeight: FontWeight.w700,
@@ -184,7 +170,7 @@ class _ShellRail extends StatelessWidget {
                   ),
               ],
             ),
-            const VerticalDivider(
+            VerticalDivider(
               width: 1,
               thickness: 1,
               color: AppColors.borderSubtle,
@@ -200,10 +186,7 @@ class _ShellDrawer extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
-  const _ShellDrawer({
-    required this.selectedIndex,
-    required this.onSelect,
-  });
+  const _ShellDrawer({required this.selectedIndex, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -220,7 +203,7 @@ class _ShellDrawer extends StatelessWidget {
                 style: AppTypography.title.copyWith(fontSize: 18),
               ),
             ),
-            const Divider(height: 1, color: AppColors.borderSubtle),
+            Divider(height: 1, color: AppColors.borderSubtle),
             const SizedBox(height: 8),
             for (var i = 0; i < kShellDestinations.length; i++)
               ListTile(
@@ -229,7 +212,7 @@ class _ShellDrawer extends StatelessWidget {
                       ? kShellDestinations[i].selectedIcon
                       : kShellDestinations[i].icon,
                   color: selectedIndex == i
-                      ? AppColors.anime
+                      ? AppColors.accent
                       : AppColors.inkSecondary,
                 ),
                 title: Text(
@@ -242,7 +225,7 @@ class _ShellDrawer extends StatelessWidget {
                   ),
                 ),
                 selected: selectedIndex == i,
-                selectedTileColor: AppColors.anime.withValues(alpha: 0.1),
+                selectedTileColor: AppColors.accent.withValues(alpha: 0.12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

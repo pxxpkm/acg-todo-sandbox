@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_scaffold.dart';
+import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/data/local/goal_settings_store.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
@@ -28,8 +29,9 @@ class StatsPage extends ConsumerWidget {
 
     final byCategory = <String, int>{};
     for (final c in ItemCategory.values) {
-      byCategory[c.storageKey] =
-          items.where((i) => i.type == c.storageKey).length;
+      byCategory[c.storageKey] = items
+          .where((i) => i.type == c.storageKey)
+          .length;
     }
 
     return AppScaffold(
@@ -178,8 +180,9 @@ class StatsPage extends ConsumerWidget {
                                 if (i < 0 || i > 13) {
                                   return const SizedBox.shrink();
                                 }
-                                final d = DateTime.now()
-                                    .subtract(Duration(days: 13 - i));
+                                final d = DateTime.now().subtract(
+                                  Duration(days: 13 - i),
+                                );
                                 return Text(
                                   '${d.month}/${d.day}',
                                   style: AppTypography.micro.copyWith(
@@ -245,7 +248,7 @@ class StatsPage extends ConsumerWidget {
         barRods: [
           BarChartRodData(
             toY: units.toDouble(),
-            color: AppColors.anime,
+            color: AppColors.accent,
             width: 10,
             borderRadius: BorderRadius.circular(4),
           ),
@@ -312,7 +315,7 @@ class _GoalProgressSection extends ConsumerWidget {
               ),
             ),
             if (p != visible.last)
-              const Divider(height: 16, color: AppColors.divider),
+              Divider(height: 16, color: AppColors.divider),
           ],
         ],
       ),
@@ -337,15 +340,11 @@ class _GoalPeriodRow extends StatelessWidget {
   final GoalPeriodProgress period;
   final VoidCallback onReset;
 
-  const _GoalPeriodRow({
-    required this.period,
-    required this.onReset,
-  });
+  const _GoalPeriodRow({required this.period, required this.onReset});
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        period.isComplete ? AppColors.success : AppColors.anime;
+    final color = period.isComplete ? AppColors.success : AppColors.accent;
     return Row(
       children: [
         Expanded(
@@ -368,6 +367,7 @@ class _GoalPeriodRow extends StatelessWidget {
                       fontSize: 20,
                       color: color,
                       height: 1,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   Text(
@@ -475,13 +475,7 @@ class _SummaryCard extends StatelessWidget {
           color: AppColors.paperElevated,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: color.withValues(alpha: 0.25)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x122C2416),
-              blurRadius: 12,
-              offset: Offset(0, 4),
-            ),
-          ],
+          boxShadow: AppShadows.soft,
         ),
         child: Column(
           children: [
@@ -491,6 +485,7 @@ class _SummaryCard extends StatelessWidget {
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
                 color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(height: 4),

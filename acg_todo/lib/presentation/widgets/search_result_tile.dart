@@ -100,7 +100,7 @@ class SearchResultTile extends StatelessWidget {
               IconButton(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add_circle_outline),
-                color: AppColors.anime,
+                color: AppColors.accent,
                 iconSize: 28,
                 tooltip: '新增',
               ),

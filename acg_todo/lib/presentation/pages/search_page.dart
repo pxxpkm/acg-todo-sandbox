@@ -34,8 +34,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 
   Future<void> _addItem(SourceCandidate c) async {
-    final id =
-        await ref.read(searchFacadeProvider.notifier).addCandidate(c);
+    final id = await ref.read(searchFacadeProvider.notifier).addCandidate(c);
     if (!mounted) return;
     final title = displayTitle(
       c.displayName,
@@ -68,12 +67,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
-                  Expanded(
-                    child: Text(
-                      '搜尋新增',
-                      style: AppTypography.title,
-                    ),
-                  ),
+                  Expanded(child: Text('搜尋新增', style: AppTypography.title)),
                   TextButton.icon(
                     onPressed: () => context.push('/batch-add'),
                     icon: const Icon(Icons.playlist_add, size: 18),
@@ -150,7 +144,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     hintStyle: AppTypography.body.copyWith(
                       color: AppColors.inkMuted,
                     ),
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search,
                       color: AppColors.inkSecondary,
                     ),
@@ -158,13 +152,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     fillColor: AppColors.paperElevated,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide:
-                          const BorderSide(color: AppColors.borderSubtle),
+                      borderSide: BorderSide(color: AppColors.borderSubtle),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide:
-                          const BorderSide(color: AppColors.borderSubtle),
+                      borderSide: BorderSide(color: AppColors.borderSubtle),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),

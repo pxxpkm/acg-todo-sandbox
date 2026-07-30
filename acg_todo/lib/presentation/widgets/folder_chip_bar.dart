@@ -41,10 +41,7 @@ class FolderChipBar extends ConsumerWidget {
       return items.where((i) => i.folderId == folderId).length;
     }
 
-    Widget dropWrap({
-      required String? folderId,
-      required Widget child,
-    }) {
+    Widget dropWrap({required String? folderId, required Widget child}) {
       if (onItemDropped == null) return child;
       return DragTarget<Item>(
         onWillAcceptWithDetails: (d) {
@@ -58,13 +55,13 @@ class FolderChipBar extends ConsumerWidget {
         onLeave: (_) => onDragLeaveFolder?.call(),
         onAcceptWithDetails: (d) {
           onDragLeaveFolder?.call();
-          final target =
-              folderId == kFolderFilterUncategorized ? null : folderId;
+          final target = folderId == kFolderFilterUncategorized
+              ? null
+              : folderId;
           onItemDropped!(d.data, target);
         },
         builder: (context, candidate, rejected) {
-          final hot = candidate.isNotEmpty ||
-              dropHighlightFolderId == folderId;
+          final hot = candidate.isNotEmpty || dropHighlightFolderId == folderId;
           return AnimatedContainer(
             duration: const Duration(milliseconds: 120),
             decoration: hot
@@ -72,7 +69,7 @@ class FolderChipBar extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.anime.withValues(alpha: 0.45),
+                        color: AppColors.accent.withValues(alpha: 0.45),
                         blurRadius: 8,
                       ),
                     ],
@@ -125,9 +122,7 @@ class FolderChipBar extends ConsumerWidget {
             ),
           ],
           const SizedBox(width: 8),
-          _AddFolderChip(
-            onTap: () => _showCreateDialog(context, ref),
-          ),
+          _AddFolderChip(onTap: () => _showCreateDialog(context, ref)),
         ],
       ),
     );
@@ -169,7 +164,7 @@ class FolderChipBar extends ConsumerWidget {
               onTap: () => Navigator.pop(ctx, 'rename'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColors.danger),
+              leading: Icon(Icons.delete_outline, color: AppColors.danger),
               title: const Text('刪除資料夾'),
               subtitle: const Text('作品會回到未分類'),
               onTap: () => Navigator.pop(ctx, 'delete'),
@@ -187,7 +182,9 @@ class FolderChipBar extends ConsumerWidget {
         initial: folder.name,
       );
       if (name != null && name.isNotEmpty) {
-        await ref.read(foldersNotifierProvider.notifier).rename(folder.id, name);
+        await ref
+            .read(foldersNotifierProvider.notifier)
+            .rename(folder.id, name);
       }
     } else if (action == 'delete') {
       final ok = await showDialog<bool>(
@@ -197,12 +194,12 @@ class FolderChipBar extends ConsumerWidget {
           content: Text('「${folder.name}」會被刪除，裡面的作品會回到未分類。'),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消')),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('刪除',
-                  style: TextStyle(color: AppColors.danger)),
+              child: Text('刪除', style: TextStyle(color: AppColors.danger)),
             ),
           ],
         ),
@@ -239,7 +236,9 @@ Future<String?> showFolderNameDialog(
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('取消')),
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('取消'),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, controller.text.trim()),
           child: const Text('儲存'),

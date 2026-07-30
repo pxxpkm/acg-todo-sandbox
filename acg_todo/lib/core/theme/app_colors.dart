@@ -1,37 +1,66 @@
 import 'package:flutter/material.dart';
 
-/// Paper-gallery design tokens (warm light default).
+import 'package:acg_todo/core/theme/app_palette.dart';
+
+/// Theme-driven color facade (was: static paper constants).
+///
+/// All tokens resolve through [_current]; widgets keep referencing
+/// `AppColors.xxx` unchanged. Rebind via [bind] before a root rebuild
+/// (see `main.dart` + `theme_provider.dart`); tests may use [reset].
 class AppColors {
+  static AppThemePack _currentPack = AppThemePacks.paper;
+
+  /// The theme pack every token currently resolves to.
+  static AppThemePack get currentPack => _currentPack;
+
+  /// The palette every token currently resolves to.
+  static AppPalette get current => _currentPack.palette;
+
+  /// Point every token at [pack]. Call before rebuilding the root
+  /// [MaterialApp]; existing widgets pick colors up on their next build.
+  static void bindPack(AppThemePack pack) {
+    _currentPack = pack;
+  }
+
+  /// Restore the default paper pack (test isolation).
+  static void reset() {
+    _currentPack = AppThemePacks.paper;
+  }
+
   // Paper base
-  static const Color paperBg = Color(0xFFF6F1E8);
-  static const Color paperSurface = Color(0xFFFFFBF5);
-  static const Color paperElevated = Color(0xFFFFFFFF);
-  static const Color inkPrimary = Color(0xFF1F1A12);
-  static const Color inkSecondary = Color(0xFF5A4E40);
-  static const Color inkMuted = Color(0xFF7A6E5E);
-  static const Color divider = Color(0xFFE8DFD0);
-  static const Color borderSubtle = Color(0xFFE0D5C4);
+  static Color get paperBg => _currentPack.palette.bg;
+  static Color get paperSurface => _currentPack.palette.surface;
+  static Color get paperElevated => _currentPack.palette.elevated;
+  static Color get inkPrimary => _currentPack.palette.inkPrimary;
+  static Color get inkSecondary => _currentPack.palette.inkSecondary;
+  static Color get inkMuted => _currentPack.palette.inkMuted;
+  static Color get divider => _currentPack.palette.divider;
+  static Color get borderSubtle => _currentPack.palette.border;
 
-  // Compatibility aliases (legacy dark names → paper semantics)
-  static const Color backgroundStart = paperBg;
-  static const Color backgroundEnd = Color(0xFFEFE6D8);
-  static const Color surface = paperSurface;
-  static const Color textPrimary = inkPrimary;
-  static const Color textSecondary = inkSecondary;
-  static const Color textMuted = inkMuted;
+  // Compatibility aliases (legacy names)
+  static Color get backgroundStart => paperBg;
+  static Color get backgroundEnd => _currentPack.palette.bgEnd;
+  static Color get surface => paperSurface;
+  static Color get textPrimary => inkPrimary;
+  static Color get textSecondary => inkSecondary;
+  static Color get textMuted => inkMuted;
 
-  // Category accents (soft, non-neon)
-  static const Color anime = Color(0xFFD6455D);
-  static const Color manga = Color(0xFF2A9BB5);
-  static const Color lightNovel = Color(0xFFD4920A);
-  static const Color game = Color(0xFF7B5EA7);
+  // Theme accents
+  static Color get accent => _currentPack.palette.accent;
+  static Color get accent2 => _currentPack.palette.accent2;
+
+  // Category accents
+  static Color get anime => _currentPack.palette.anime;
+  static Color get manga => _currentPack.palette.manga;
+  static Color get lightNovel => _currentPack.palette.lightNovel;
+  static Color get game => _currentPack.palette.game;
 
   // Semantic
-  static const Color success = Color(0xFF3D9B6E);
-  static const Color warning = Color(0xFFD4A017);
-  static const Color danger = Color(0xFFC94C4C);
+  static Color get success => _currentPack.palette.success;
+  static Color get warning => _currentPack.palette.warning;
+  static Color get danger => _currentPack.palette.danger;
 
-  static const LinearGradient backgroundGradient = LinearGradient(
+  static LinearGradient get backgroundGradient => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: [backgroundStart, backgroundEnd],

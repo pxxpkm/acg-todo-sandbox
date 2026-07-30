@@ -3,6 +3,8 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/widgets.dart';
 import 'package:web/web.dart' as web;
 
+import 'package:acg_todo/core/theme/app_colors.dart';
+
 /// Native HTML &lt;img&gt; via [HtmlElementView] — no CORS fetch decode.
 /// Do NOT set crossOrigin (no-cors display path).
 Widget buildHtmlPosterImage({
@@ -135,8 +137,7 @@ class _HtmlPosterImageState extends State<_HtmlPosterImage> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (!_loaded)
-            const ColoredBox(color: Color(0xFF0f3460)),
+          if (!_loaded) ColoredBox(color: AppColors.paperBg),
           HtmlElementView(
             key: ValueKey(_viewType),
             viewType: _viewType,

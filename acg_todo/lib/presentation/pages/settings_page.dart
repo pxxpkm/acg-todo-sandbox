@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import 'package:acg_todo/core/notifications/web_browser_notification.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
+import 'package:acg_todo/core/theme/app_palette.dart';
 import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/data/local/library_backend_info.dart';
 import 'package:acg_todo/domain/services/reminder_types.dart';
@@ -15,6 +16,7 @@ import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
+import 'package:acg_todo/presentation/providers/theme_provider.dart';
 import 'package:acg_todo/core/utils/web_hard_reload.dart';
 import 'package:acg_todo/presentation/widgets/backup_import_sheet.dart';
 import 'package:acg_todo/presentation/widgets/hive_to_server_migrate_sheet.dart';
@@ -47,9 +49,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   String _backupSubtitle() {
     final store = ref.read(goalSettingsStoreProvider);
     final backend = ref.read(libraryBackendInfoProvider);
-    final hiveHint = backend.isServer
-        ? ''
-        : ' · 瀏覽器庫請常備份';
+    final hiveHint = backend.isServer ? '' : ' · 瀏覽器庫請常備份';
     final at = store.lastBackupAt;
     if (at == null) {
       return '下載 JSON（作品、資料夾、目標進度）· 尚未匯出$hiveHint';
@@ -87,111 +87,117 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     ),
                   const Text(
                     '設定',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
             ),
 
             Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  children: [
-                    // ── 儲存位置 ──
-                    const _SectionTitle(title: '儲存位置'),
-                    const SizedBox(height: 8),
-                    _SettingTile(
-                      title: backend.title,
-                      subtitle: backend.detail,
-                      icon: backend.isServer
-                          ? Icons.storage_outlined
-                          : Icons.web_asset_outlined,
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 32),
+              child: ListView(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  // ── 儲存位置 ──
+                  const _SectionTitle(title: '儲存位置'),
+                  const SizedBox(height: 8),
+                  _SettingTile(
+                    title: backend.title,
+                    subtitle: backend.detail,
+                    icon: backend.isServer
+                        ? Icons.storage_outlined
+                        : Icons.web_asset_outlined,
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 32),
 
-                    // ── Bangumi 帳號 ──
-                    const _SectionTitle(title: 'Bangumi 帳號'),
-                    const SizedBox(height: 8),
+                  // ── Bangumi 帳號 ──
+                  const _SectionTitle(title: 'Bangumi 帳號'),
+                  const SizedBox(height: 8),
 
-                    if (bangumiState.isVerified) ...[
-                      Material(
-                        color: AppColors.paperElevated,
-                        borderRadius: BorderRadius.circular(12),
-                        child: ListTile(
-                          leading:
-                              const Icon(Icons.check_circle, color: AppColors.success),
-                          title: Text('已連結：${bangumiState.username ?? ""}'),
-                          subtitle: const Text('點擊取消連結',
-                              style: TextStyle(
-                                  color: AppColors.textMuted, fontSize: 12)),
-                          onTap: () => ref
-                              .read(bangumiNotifierProvider.notifier)
-                              .clearToken(),
+                  if (bangumiState.isVerified) ...[
+                    Material(
+                      color: AppColors.paperElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.check_circle,
+                          color: AppColors.success,
                         ),
-                      ),
-                      if (tokenStore.canPersistToDisk) ...[
-                        const SizedBox(height: 8),
-                        Material(
-                          color: AppColors.paperElevated,
-                          borderRadius: BorderRadius.circular(12),
-                          child: SwitchListTile(
-                            secondary: const Icon(
-                              Icons.save_outlined,
-                              color: AppColors.manga,
-                            ),
-                            title: const Text('Token 存到磁碟庫'),
-                            subtitle: Text(
-                              tokenStore.persistToDisk
-                                  ? '已寫入 library.db 設定（清瀏覽器仍保留）'
-                                  : '預設只在瀏覽器；開啟後一併寫入磁碟（opt-in）',
-                              style: const TextStyle(
-                                color: AppColors.textMuted,
-                                fontSize: 12,
-                              ),
-                            ),
-                            value: tokenStore.persistToDisk,
-                            onChanged: (v) async {
-                              await tokenStore.setPersistToDisk(v);
-                              ref.read(dailyGoalTickProvider.notifier).state++;
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    v ? '已將 Token 存到磁碟庫' : '已改回僅瀏覽器儲存',
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                ),
-                              );
-                              setState(() {});
-                            },
+                        title: Text('已連結：${bangumiState.username ?? ""}'),
+                        subtitle: Text(
+                          '點擊取消連結',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
                           ),
                         ),
-                      ],
+                        onTap: () => ref
+                            .read(bangumiNotifierProvider.notifier)
+                            .clearToken(),
+                      ),
+                    ),
+                    if (tokenStore.canPersistToDisk) ...[
                       const SizedBox(height: 8),
                       Material(
                         color: AppColors.paperElevated,
                         borderRadius: BorderRadius.circular(12),
-                        child: ListTile(
-                          leading:
-                              const Icon(Icons.download, color: AppColors.game),
-                          title: const Text('匯入我的收藏列表'),
-                          subtitle: const Text('從 Bangumi 匯入你的想看/在看/看過',
-                              style: TextStyle(
-                                  color: AppColors.textMuted, fontSize: 12)),
-                          onTap: () => context.push('/import-collection'),
+                        child: SwitchListTile(
+                          secondary: Icon(
+                            Icons.save_outlined,
+                            color: AppColors.manga,
+                          ),
+                          title: const Text('Token 存到磁碟庫'),
+                          subtitle: Text(
+                            tokenStore.persistToDisk
+                                ? '已寫入 library.db 設定（清瀏覽器仍保留）'
+                                : '預設只在瀏覽器；開啟後一併寫入磁碟（opt-in）',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                          value: tokenStore.persistToDisk,
+                          onChanged: (v) async {
+                            await tokenStore.setPersistToDisk(v);
+                            ref.read(dailyGoalTickProvider.notifier).state++;
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  v ? '已將 Token 存到磁碟庫' : '已改回僅瀏覽器儲存',
+                                ),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                            setState(() {});
+                          },
                         ),
                       ),
-                    ] else ...[
-                      Material(
-                        color: AppColors.paperElevated,
-                        borderRadius: BorderRadius.circular(12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
+                    ],
+                    const SizedBox(height: 8),
+                    Material(
+                      color: AppColors.paperElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      child: ListTile(
+                        leading: Icon(Icons.download, color: AppColors.game),
+                        title: const Text('匯入我的收藏列表'),
+                        subtitle: Text(
+                          '從 Bangumi 匯入你的想看/在看/看過',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        onTap: () => context.push('/import-collection'),
+                      ),
+                    ),
+                  ] else ...[
+                    Material(
+                      color: AppColors.paperElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             TextField(
@@ -201,18 +207,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                 labelText: 'Bangumi Token',
                                 hintText: '貼上您的 Access Token',
                                 suffixIcon: IconButton(
-                                  icon: Icon(_obscureToken
-                                      ? Icons.visibility_off
-                                      : Icons.visibility),
+                                  icon: Icon(
+                                    _obscureToken
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                  ),
                                   onPressed: () => setState(
-                                      () => _obscureToken = !_obscureToken),
+                                    () => _obscureToken = !_obscureToken,
+                                  ),
                                 ),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 filled: true,
-                                fillColor:
-                                    AppColors.paperElevated,
+                                fillColor: AppColors.paperElevated,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -226,8 +234,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                   backgroundColor: AppColors.lightNovel,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
                                 ),
                                 child: bangumiState.isLoading
@@ -239,17 +246,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                                           color: Colors.white,
                                         ),
                                       )
-                                    : const Text('驗證並連結',
+                                    : const Text(
+                                        '驗證並連結',
                                         style: TextStyle(
-                                            fontWeight: FontWeight.bold)),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                               ),
                             ),
                             if (bangumiState.error != null) ...[
                               const SizedBox(height: 8),
                               Text(
                                 bangumiState.error!,
-                                style: const TextStyle(
-                                    color: AppColors.danger, fontSize: 12),
+                                style: TextStyle(
+                                  color: AppColors.danger,
+                                  fontSize: 12,
+                                ),
                               ),
                             ],
                             const SizedBox(height: 8),
@@ -262,182 +274,188 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             ),
                           ],
                         ),
-                        ),
                       ),
-                    ],
+                    ),
+                  ],
 
-                    const SizedBox(height: 32),
+                  const SizedBox(height: 32),
 
-                    // ── 進度目標 ──
-                    const _SectionTitle(title: '進度目標'),
-                    const SizedBox(height: 8),
-                    const _MultiGoalSettings(),
-                    const SizedBox(height: 32),
+                  // ── 進度目標 ──
+                  const _SectionTitle(title: '進度目標'),
+                  const SizedBox(height: 8),
+                  const _MultiGoalSettings(),
+                  const SizedBox(height: 32),
 
-                    // ── 主頁外觀 ──
-                    const _SectionTitle(title: '主頁外觀'),
-                    const SizedBox(height: 8),
-                    const _HomeDensitySetting(),
-                    const SizedBox(height: 32),
+                  // ── 主題 ──
+                  const _SectionTitle(title: '主題'),
+                  const SizedBox(height: 8),
+                  const _ThemeSettingsPanel(),
+                  const SizedBox(height: 32),
 
-                    // ── 搜尋 ──
-                    const _SectionTitle(title: '搜尋'),
-                    const SizedBox(height: 8),
-                    const _SearchT2sSetting(),
-                    const SizedBox(height: 8),
-                    const _TitleS2tSetting(),
-                    const SizedBox(height: 32),
+                  // ── 主頁外觀 ──
+                  const _SectionTitle(title: '主頁外觀'),
+                  const SizedBox(height: 8),
+                  const _HomeDensitySetting(),
+                  const SizedBox(height: 32),
 
-                    // ── 通知設定 ──
-                    const _SectionTitle(title: '通知設定'),
-                    const SizedBox(height: 8),
-                    const _NotificationSettingsPanel(),
-                    const SizedBox(height: 32),
+                  // ── 搜尋 ──
+                  const _SectionTitle(title: '搜尋'),
+                  const SizedBox(height: 8),
+                  const _SearchT2sSetting(),
+                  const SizedBox(height: 8),
+                  const _TitleS2tSetting(),
+                  const SizedBox(height: 32),
 
-                    // ── 資料 ──
-                    const _SectionTitle(title: '資料'),
-                    const SizedBox(height: 8),
-                    if (backend.isServer) ...[
-                      Builder(
-                        builder: (context) {
-                          final hive = ref.watch(hiveCacheProvider);
-                          final counts = ref
-                              .read(libraryBackupRepositoryProvider)
-                              .hiveSnapshotCounts(hive);
-                          final canMigrate = !counts.isEmpty;
-                          return _SettingTile(
-                            title: '上傳瀏覽器資料到磁碟庫',
-                            subtitle: canMigrate
-                                ? 'Hive 作品 ${counts.itemCount} · '
+                  // ── 通知設定 ──
+                  const _SectionTitle(title: '通知設定'),
+                  const SizedBox(height: 8),
+                  const _NotificationSettingsPanel(),
+                  const SizedBox(height: 32),
+
+                  // ── 資料 ──
+                  const _SectionTitle(title: '資料'),
+                  const SizedBox(height: 8),
+                  if (backend.isServer) ...[
+                    Builder(
+                      builder: (context) {
+                        final hive = ref.watch(hiveCacheProvider);
+                        final counts = ref
+                            .read(libraryBackupRepositoryProvider)
+                            .hiveSnapshotCounts(hive);
+                        final canMigrate = !counts.isEmpty;
+                        return _SettingTile(
+                          title: '上傳瀏覽器資料到磁碟庫',
+                          subtitle: canMigrate
+                              ? 'Hive 作品 ${counts.itemCount} · '
                                     '資料夾 ${counts.folderCount} → library.db'
-                                : '瀏覽器無作品可遷移',
-                            icon: Icons.cloud_upload_outlined,
-                            onTap: canMigrate
-                                ? () => showHiveToServerMigrateSheet(context)
-                                : () {},
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    _SettingTile(
-                      title: '匯出備份',
-                      subtitle: _backupSubtitle(),
-                      icon: Icons.download_outlined,
-                      onTap: () => exportLibraryBackup(ref, context),
+                              : '瀏覽器無作品可遷移',
+                          icon: Icons.cloud_upload_outlined,
+                          onTap: canMigrate
+                              ? () => showHiveToServerMigrateSheet(context)
+                              : () {},
+                        );
+                      },
                     ),
                     const SizedBox(height: 8),
-                    _SettingTile(
-                      title: '匯入備份',
-                      subtitle: '合併另一個網址的庫，或還原 JSON',
-                      icon: Icons.upload_outlined,
-                      onTap: () => showBackupImportSheet(context),
-                    ),
+                  ],
+                  _SettingTile(
+                    title: '匯出備份',
+                    subtitle: _backupSubtitle(),
+                    icon: Icons.download_outlined,
+                    onTap: () => exportLibraryBackup(ref, context),
+                  ),
+                  const SizedBox(height: 8),
+                  _SettingTile(
+                    title: '匯入備份',
+                    subtitle: '合併另一個網址的庫，或還原 JSON',
+                    icon: Icons.upload_outlined,
+                    onTap: () => showBackupImportSheet(context),
+                  ),
+                  const SizedBox(height: 8),
+                  _SettingTile(
+                    title: '清除本機作品',
+                    subtitle: backend.isServer
+                        ? '刪除磁碟庫中的全部作品（資料夾保留）'
+                        : '刪除瀏覽器內全部作品（資料夾保留）',
+                    icon: Icons.delete_sweep_outlined,
+                    onTap: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('清除本機作品？'),
+                          content: Text(
+                            backend.isServer
+                                ? '將刪除磁碟庫（SQLite）中的全部作品，無法復原。'
+                                      '建議先「匯出備份」。'
+                                : '將刪除這個瀏覽器網址下的全部作品，無法復原。'
+                                      '建議先「匯出備份」。',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('取消'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.danger,
+                              ),
+                              child: const Text('清除'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok != true || !context.mounted) return;
+                      await ref
+                          .read(libraryBackupRepositoryProvider)
+                          .clearLibraryItems();
+                      ref.invalidate(itemsNotifierProvider);
+                      ref.invalidate(foldersNotifierProvider);
+                      ref.invalidate(multiGoalProvider);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text('已清除本機作品')));
+                    },
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  // ── 關於 ──
+                  const _SectionTitle(title: '關於'),
+                  const SizedBox(height: 8),
+                  _SettingTile(
+                    title: '資料來源',
+                    subtitle: 'AniList / Bangumi',
+                    icon: Icons.source_outlined,
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 8),
+                  _SettingTile(
+                    title: '版本',
+                    subtitle: '1.0.0',
+                    icon: Icons.info_outlined,
+                    onTap: () {},
+                  ),
+                  if (kIsWeb) ...[
                     const SizedBox(height: 8),
                     _SettingTile(
-                      title: '清除本機作品',
-                      subtitle: backend.isServer
-                          ? '刪除磁碟庫中的全部作品（資料夾保留）'
-                          : '刪除瀏覽器內全部作品（資料夾保留）',
-                      icon: Icons.delete_sweep_outlined,
+                      title: '強制重新載入',
+                      subtitle: '清除 Service Worker / 快取後重整（改 UI 後若仍見舊版）',
+                      icon: Icons.refresh,
                       onTap: () async {
                         final ok = await showDialog<bool>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('清除本機作品？'),
-                            content: Text(
-                              backend.isServer
-                                  ? '將刪除磁碟庫（SQLite）中的全部作品，無法復原。'
-                                      '建議先「匯出備份」。'
-                                  : '將刪除這個瀏覽器網址下的全部作品，無法復原。'
-                                      '建議先「匯出備份」。',
+                            title: const Text('強制重新載入？'),
+                            content: const Text(
+                              '會取消註冊 Service Worker、清 Cache Storage，'
+                              '然後重新整理頁面。本機作品資料不會因此刪除。',
                             ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
                                 child: const Text('取消'),
                               ),
-                              TextButton(
+                              FilledButton(
                                 onPressed: () => Navigator.pop(ctx, true),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.danger,
-                                ),
-                                child: const Text('清除'),
+                                child: const Text('重新載入'),
                               ),
                             ],
                           ),
                         );
-                        if (ok != true || !context.mounted) return;
-                        await ref
-                            .read(libraryBackupRepositoryProvider)
-                            .clearLibraryItems();
-                        ref.invalidate(itemsNotifierProvider);
-                        ref.invalidate(foldersNotifierProvider);
-                        ref.invalidate(multiGoalProvider);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('已清除本機作品')),
-                        );
+                        if (ok == true) await hardReloadApp();
                       },
                     ),
-
-                    const SizedBox(height: 32),
-
-                    // ── 關於 ──
-                    const _SectionTitle(title: '關於'),
-                    const SizedBox(height: 8),
-                    _SettingTile(
-                      title: '資料來源',
-                      subtitle: 'AniList / Bangumi',
-                      icon: Icons.source_outlined,
-                      onTap: () {},
-                    ),
-                    const SizedBox(height: 8),
-                    _SettingTile(
-                      title: '版本',
-                      subtitle: '1.0.0',
-                      icon: Icons.info_outlined,
-                      onTap: () {},
-                    ),
-                    if (kIsWeb) ...[
-                      const SizedBox(height: 8),
-                      _SettingTile(
-                        title: '強制重新載入',
-                        subtitle: '清除 Service Worker / 快取後重整（改 UI 後若仍見舊版）',
-                        icon: Icons.refresh,
-                        onTap: () async {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                              title: const Text('強制重新載入？'),
-                              content: const Text(
-                                '會取消註冊 Service Worker、清 Cache Storage，'
-                                '然後重新整理頁面。本機作品資料不會因此刪除。',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: const Text('取消'),
-                                ),
-                                FilledButton(
-                                  onPressed: () => Navigator.pop(ctx, true),
-                                  child: const Text('重新載入'),
-                                ),
-                              ],
-                            ),
-                          );
-                          if (ok == true) await hardReloadApp();
-                        },
-                      ),
-                    ],
-
-                    const SizedBox(height: 40),
                   ],
-                ),
+
+                  const SizedBox(height: 40),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
     );
   }
 }
@@ -450,7 +468,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.bold,
         color: AppColors.textSecondary,
@@ -585,11 +603,10 @@ class _GoalStepperTile extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: AppColors.anime, size: 20),
+                Icon(icon, color: AppColors.accent, size: 20),
                 const SizedBox(width: 8),
                 Expanded(child: Text(title)),
-                if (onToggle != null)
-                  Switch(value: on, onChanged: onToggle),
+                if (onToggle != null) Switch(value: on, onChanged: onToggle),
                 IconButton(
                   onPressed: !on || value <= 1
                       ? null
@@ -629,9 +646,9 @@ class _SearchT2sSetting extends ConsumerWidget {
       color: AppColors.paperElevated,
       borderRadius: BorderRadius.circular(12),
       child: SwitchListTile(
-        secondary: const Icon(Icons.translate, color: AppColors.manga),
+        secondary: Icon(Icons.translate, color: AppColors.manga),
         title: const Text('Bangumi 搜尋繁轉簡'),
-        subtitle: const Text(
+        subtitle: Text(
           '繁體關鍵字自動轉簡體再搜尋',
           style: TextStyle(color: AppColors.textMuted, fontSize: 12),
         ),
@@ -657,9 +674,9 @@ class _TitleS2tSetting extends ConsumerWidget {
       color: AppColors.paperElevated,
       borderRadius: BorderRadius.circular(12),
       child: SwitchListTile(
-        secondary: const Icon(Icons.title, color: AppColors.lightNovel),
+        secondary: Icon(Icons.title, color: AppColors.lightNovel),
         title: const Text('標題簡轉繁'),
-        subtitle: const Text(
+        subtitle: Text(
           '新增與顯示時把簡體標題轉成繁體',
           style: TextStyle(color: AppColors.textMuted, fontSize: 12),
         ),
@@ -668,6 +685,283 @@ class _TitleS2tSetting extends ConsumerWidget {
           await store.setTitleSimpToTrad(v);
           ref.read(dailyGoalTickProvider.notifier).state++;
         },
+      ),
+    );
+  }
+}
+
+class _ThemeSettingsPanel extends ConsumerWidget {
+  const _ThemeSettingsPanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final store = ref.watch(goalSettingsStoreProvider);
+    ref.watch(themeTickProvider);
+    final isSystem = store.themeMode == 'system';
+    final showing = AppColors.currentPack;
+    final lightId = store.themeLightPackId;
+    final darkId = store.themeDarkPackId;
+    final manualId = store.themePackId;
+
+    void bump() => ref.read(themeTickProvider.notifier).state++;
+
+    String labelOf(String id) =>
+        AppThemePacks.byId(id, fallback: Brightness.light).label;
+
+    Future<void> setSystem(bool on) async {
+      await store.setThemeMode(on ? 'system' : 'manual');
+      if (!on) {
+        // 關閉跟系統︰保持當前畫面主題，唔會突然跳色
+        await store.setThemePackId(showing.id);
+      }
+      bump();
+    }
+
+    Future<void> pickPack(AppThemePack pack) async {
+      // 撳任何主題即刻有可見效果；同時更新該亮度記憶
+      if (pack.isDark) {
+        await store.setThemeDarkPackId(pack.id);
+      } else {
+        await store.setThemeLightPackId(pack.id);
+      }
+      if (!isSystem) await store.setThemePackId(pack.id);
+      bump();
+    }
+
+    return Material(
+      color: AppColors.paperElevated,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.brightness_auto, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            '跟系統淺／深',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isSystem
+                            ? '日間用 ${labelOf(lightId)} · 夜間用 ${labelOf(darkId)}'
+                            : '撳下面任何主題會即刻套用',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Switch(value: isSystem, onChanged: setSystem),
+              ],
+            ),
+            if (isSystem) ...[
+              const SizedBox(height: 14),
+              _PackGroup(
+                title: '日間主題',
+                packs: AppThemePacks.all.where((p) => !p.isDark).toList(),
+                selectedId: lightId,
+                showingId: showing.id,
+                onPick: pickPack,
+              ),
+              const SizedBox(height: 14),
+              _PackGroup(
+                title: '夜間主題',
+                packs: AppThemePacks.all.where((p) => p.isDark).toList(),
+                selectedId: darkId,
+                showingId: showing.id,
+                onPick: pickPack,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '目前顯示：${showing.label}（由系統淺／深決定）',
+                style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+              ),
+            ] else ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final pack in AppThemePacks.all)
+                    _ThemePackCard(
+                      pack: pack,
+                      selected: pack.id == manualId,
+                      showing: pack.id == showing.id,
+                      onTap: () => pickPack(pack),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PackGroup extends StatelessWidget {
+  final String title;
+  final List<AppThemePack> packs;
+  final String selectedId;
+  final String showingId;
+  final void Function(AppThemePack) onPick;
+
+  const _PackGroup({
+    required this.title,
+    required this.packs,
+    required this.selectedId,
+    required this.showingId,
+    required this.onPick,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: AppColors.inkSecondary,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final pack in packs)
+              _ThemePackCard(
+                pack: pack,
+                selected: pack.id == selectedId,
+                showing: pack.id == showingId,
+                onTap: () => onPick(pack),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ThemePackCard extends StatelessWidget {
+  final AppThemePack pack;
+  final bool selected;
+  final bool showing;
+  final VoidCallback onTap;
+
+  const _ThemePackCard({
+    required this.pack,
+    required this.selected,
+    required this.showing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = pack.palette;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        width: 116,
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: p.bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selected ? p.accent : p.border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Mini preview: surface card + accent bar + two ink lines.
+            Container(
+              height: 56,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: p.border),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 10,
+                    width: 44,
+                    decoration: BoxDecoration(
+                      color: p.accent,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    height: 5,
+                    width: 70,
+                    decoration: BoxDecoration(
+                      color: p.inkPrimary.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    height: 5,
+                    width: 52,
+                    decoration: BoxDecoration(
+                      color: p.inkMuted,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    pack.label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: p.inkPrimary,
+                    ),
+                  ),
+                ),
+                if (showing)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Icon(Icons.visibility, size: 13, color: p.accent),
+                  ),
+                Icon(
+                  pack.isDark ? Icons.dark_mode : Icons.light_mode,
+                  size: 14,
+                  color: p.inkMuted,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -690,7 +984,7 @@ class _HomeDensitySetting extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.grid_view, color: AppColors.manga, size: 20),
                 SizedBox(width: 8),
@@ -711,7 +1005,7 @@ class _HomeDensitySetting extends ConsumerWidget {
               },
             ),
             const SizedBox(height: 16),
-            const Row(
+            Row(
               children: [
                 Icon(Icons.crop_free, color: AppColors.manga, size: 20),
                 SizedBox(width: 8),
@@ -736,9 +1030,9 @@ class _HomeDensitySetting extends ConsumerWidget {
               style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
             ),
             const SizedBox(height: 16),
-            const Row(
+            Row(
               children: [
-                Icon(Icons.image_outlined, color: AppColors.anime, size: 20),
+                Icon(Icons.image_outlined, color: AppColors.accent, size: 20),
                 SizedBox(width: 8),
                 Text('主頁大海報', style: TextStyle(fontWeight: FontWeight.w600)),
               ],
@@ -761,6 +1055,18 @@ class _HomeDensitySetting extends ConsumerWidget {
               '固定：主頁海報「固定」鈕或抽海報「設為主頁海報」。箭嘴/滑動只瀏覽，不改釘選。',
               style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
             ),
+            const SizedBox(height: 12),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(Icons.auto_awesome, color: AppColors.accent),
+              title: const Text('趣味粒子'),
+              subtitle: const Text('主頁海報輕微粒子（櫻花／星塵）；系統「減少動效」會強制關閉'),
+              value: store.funParticles,
+              onChanged: (v) async {
+                await store.setFunParticles(v);
+                ref.read(dailyGoalTickProvider.notifier).state++;
+              },
+            ),
           ],
         ),
       ),
@@ -777,7 +1083,9 @@ class _NotificationSettingsPanel extends ConsumerWidget {
     final goals = ref.watch(goalSettingsStoreProvider);
     ref.watch(dailyGoalTickProvider);
     final master = cache.notificationsEnabled;
-    final deadline = cache.getNotificationEnabled(ReminderTypes.settingDeadline);
+    final deadline = cache.getNotificationEnabled(
+      ReminderTypes.settingDeadline,
+    );
     final stale = cache.getNotificationEnabled(ReminderTypes.settingStale);
     final daily = cache.getNotificationEnabled(ReminderTypes.settingDailyGoal);
     final staleDays = cache.staleDays;
@@ -811,7 +1119,9 @@ class _NotificationSettingsPanel extends ConsumerWidget {
           onChanged: master
               ? (v) async {
                   await cache.setNotificationEnabled(
-                      ReminderTypes.settingDeadline, v);
+                    ReminderTypes.settingDeadline,
+                    v,
+                  );
                   tick();
                 }
               : null,
@@ -826,7 +1136,7 @@ class _NotificationSettingsPanel extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     '提醒日（距到期還剩）',
                     style: TextStyle(
                       fontSize: 12,
@@ -879,7 +1189,9 @@ class _NotificationSettingsPanel extends ConsumerWidget {
           onChanged: master
               ? (v) async {
                   await cache.setNotificationEnabled(
-                      ReminderTypes.settingStale, v);
+                    ReminderTypes.settingStale,
+                    v,
+                  );
                   tick();
                 }
               : null,
@@ -893,9 +1205,11 @@ class _NotificationSettingsPanel extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
               child: Row(
                 children: [
-                  const Expanded(
-                    child: Text('停滯天數',
-                        style: TextStyle(color: AppColors.textSecondary)),
+                  Expanded(
+                    child: Text(
+                      '停滯天數',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
                   ),
                   IconButton(
                     onPressed: staleDays <= 1
@@ -906,8 +1220,10 @@ class _NotificationSettingsPanel extends ConsumerWidget {
                           },
                     icon: const Icon(Icons.remove_circle_outline, size: 20),
                   ),
-                  Text('$staleDays',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(
+                    '$staleDays',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   IconButton(
                     onPressed: staleDays >= 30
                         ? null
@@ -931,7 +1247,9 @@ class _NotificationSettingsPanel extends ConsumerWidget {
           onChanged: master
               ? (v) async {
                   await cache.setNotificationEnabled(
-                      ReminderTypes.settingDailyGoal, v);
+                    ReminderTypes.settingDailyGoal,
+                    v,
+                  );
                   tick();
                 }
               : null,
@@ -942,15 +1260,14 @@ class _NotificationSettingsPanel extends ConsumerWidget {
             color: AppColors.paperElevated,
             borderRadius: BorderRadius.circular(12),
             child: ListTile(
-              leading: const Icon(Icons.web, color: AppColors.manga),
+              leading: Icon(Icons.web, color: AppColors.manga),
               title: const Text('瀏覽器通知'),
               subtitle: Text(
                 _browserPermLabel(browserPerm),
-                style: const TextStyle(
-                    color: AppColors.textMuted, fontSize: 12),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
               ),
               trailing: browserPerm == 'granted'
-                  ? const Icon(Icons.check_circle, color: AppColors.success)
+                  ? Icon(Icons.check_circle, color: AppColors.success)
                   : TextButton(
                       onPressed: () async {
                         final r =
@@ -984,9 +1301,9 @@ class _NotificationSettingsPanel extends ConsumerWidget {
           color: AppColors.paperElevated,
           borderRadius: BorderRadius.circular(12),
           child: ListTile(
-            leading: const Icon(Icons.refresh, color: AppColors.lightNovel),
+            leading: Icon(Icons.refresh, color: AppColors.lightNovel),
             title: const Text('立即檢查提醒'),
-            subtitle: const Text(
+            subtitle: Text(
               '依目前作品與目標產生通知',
               style: TextStyle(color: AppColors.textMuted, fontSize: 12),
             ),
@@ -1047,7 +1364,7 @@ class _SwitchTile extends StatelessWidget {
         title: Text(title),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
         ),
         value: value,
         onChanged: onChanged,
@@ -1079,9 +1396,9 @@ class _SettingTile extends StatelessWidget {
         title: Text(title),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          style: TextStyle(color: AppColors.textMuted, fontSize: 12),
         ),
-        trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
+        trailing: Icon(Icons.chevron_right, color: AppColors.textMuted),
         onTap: onTap,
       ),
     );

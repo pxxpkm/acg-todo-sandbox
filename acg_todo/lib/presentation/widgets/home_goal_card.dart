@@ -19,8 +19,7 @@ class HomeGoalPill extends ConsumerWidget {
     if (visible.isEmpty) return const SizedBox.shrink();
 
     final primary = visible.first;
-    final color =
-        primary.isComplete ? AppColors.success : AppColors.anime;
+    final color = primary.isComplete ? AppColors.success : AppColors.accent;
     final pct = (primary.progress * 100).round().clamp(0, 100);
 
     return Material(
@@ -150,10 +149,10 @@ class HomeGoalSheetBody extends ConsumerWidget {
     }
 
     final primary = visible.first;
-    final rest =
-        visible.length > 1 ? visible.sublist(1) : <GoalPeriodProgress>[];
-    final color =
-        primary.isComplete ? AppColors.success : AppColors.anime;
+    final rest = visible.length > 1
+        ? visible.sublist(1)
+        : <GoalPeriodProgress>[];
+    final color = primary.isComplete ? AppColors.success : AppColors.accent;
     final pct = (primary.progress * 100).round();
 
     return Column(
@@ -207,8 +206,9 @@ class HomeGoalSheetBody extends ConsumerWidget {
               ),
             ),
             TextButton.icon(
-              onPressed:
-                  primary.current > 0 ? () => _resetToday(context, ref) : null,
+              onPressed: primary.current > 0
+                  ? () => _resetToday(context, ref)
+                  : null,
               icon: const Icon(Icons.restart_alt_rounded, size: 18),
               label: const Text('重設今日'),
               style: TextButton.styleFrom(
@@ -229,14 +229,12 @@ class HomeGoalSheetBody extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          primary.isComplete
-              ? '今日目標已完成'
-              : '還差 ${primary.remaining}',
+          primary.isComplete ? '今日目標已完成' : '還差 ${primary.remaining}',
           style: AppTypography.micro.copyWith(color: AppColors.inkMuted),
         ),
         if (rest.isNotEmpty) ...[
           const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColors.divider),
+          Divider(height: 1, color: AppColors.divider),
           const SizedBox(height: 12),
           for (final p in rest) ...[
             _MiniPeriodRow(period: p),
@@ -266,11 +264,13 @@ class HomeGoalSheetBody extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12),
                   ),
-                  backgroundColor:
-                      AppColors.getTypeColor(item.type).withValues(alpha: 0.12),
+                  backgroundColor: AppColors.getTypeColor(
+                    item.type,
+                  ).withValues(alpha: 0.12),
                   side: BorderSide(
-                    color: AppColors.getTypeColor(item.type)
-                        .withValues(alpha: 0.35),
+                    color: AppColors.getTypeColor(
+                      item.type,
+                    ).withValues(alpha: 0.35),
                   ),
                   onPressed: () {
                     Navigator.pop(context);
@@ -319,8 +319,9 @@ class _MiniPeriodRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        period.isComplete ? AppColors.success : AppColors.inkSecondary;
+    final color = period.isComplete
+        ? AppColors.success
+        : AppColors.inkSecondary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

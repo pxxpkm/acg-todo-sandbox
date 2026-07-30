@@ -25,8 +25,9 @@ class _DailyGoalBarState extends ConsumerState<DailyGoalBar> {
     if (visible.isEmpty) return const SizedBox.shrink();
 
     final primary = visible.first;
-    final rest =
-        visible.length > 1 ? visible.sublist(1) : <GoalPeriodProgress>[];
+    final rest = visible.length > 1
+        ? visible.sublist(1)
+        : <GoalPeriodProgress>[];
     final hasMore = rest.isNotEmpty || snap.suggestions.isNotEmpty;
 
     return Padding(
@@ -37,7 +38,7 @@ class _DailyGoalBarState extends ConsumerState<DailyGoalBar> {
           borderRadius: BorderRadius.circular(16),
           color: AppColors.paperElevated,
           border: Border.all(
-            color: (primary.isComplete ? AppColors.success : AppColors.anime)
+            color: (primary.isComplete ? AppColors.success : AppColors.accent)
                 .withValues(alpha: 0.35),
           ),
           boxShadow: AppShadows.soft,
@@ -57,9 +58,7 @@ class _DailyGoalBarState extends ConsumerState<DailyGoalBar> {
                       minHeight: 32,
                     ),
                     icon: Icon(
-                      _expanded
-                          ? Icons.expand_less
-                          : Icons.expand_more,
+                      _expanded ? Icons.expand_less : Icons.expand_more,
                       color: AppColors.inkMuted,
                     ),
                     onPressed: () => setState(() => _expanded = !_expanded),
@@ -82,7 +81,7 @@ class _DailyGoalBarState extends ConsumerState<DailyGoalBar> {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text(
+                  Text(
                     '建議',
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                   ),
@@ -95,11 +94,13 @@ class _DailyGoalBarState extends ConsumerState<DailyGoalBar> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 11),
                       ),
-                      backgroundColor: AppColors.getTypeColor(item.type)
-                          .withValues(alpha: 0.2),
+                      backgroundColor: AppColors.getTypeColor(
+                        item.type,
+                      ).withValues(alpha: 0.2),
                       side: BorderSide(
-                        color: AppColors.getTypeColor(item.type)
-                            .withValues(alpha: 0.4),
+                        color: AppColors.getTypeColor(
+                          item.type,
+                        ).withValues(alpha: 0.4),
                       ),
                       onPressed: () => context.push('/item/${item.id}'),
                     ),
@@ -121,7 +122,7 @@ class _PeriodRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = period.isComplete ? AppColors.success : AppColors.anime;
+    final color = period.isComplete ? AppColors.success : AppColors.accent;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

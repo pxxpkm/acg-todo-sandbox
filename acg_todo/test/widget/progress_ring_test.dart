@@ -8,12 +8,9 @@ void main() {
   group('AnimatedProgressRing', () {
     testWidgets('renders with progress value', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
-            body: AnimatedProgressRing(
-              progress: 0.5,
-              color: AppColors.anime,
-            ),
+            body: AnimatedProgressRing(progress: 0.5, color: AppColors.anime),
           ),
         ),
       );
@@ -24,7 +21,7 @@ void main() {
 
     testWidgets('displays child widget', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
             body: AnimatedProgressRing(
               progress: 0.75,
@@ -40,12 +37,9 @@ void main() {
 
     testWidgets('clamps progress to 0-1 range', (tester) async {
       await tester.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Scaffold(
-            body: AnimatedProgressRing(
-              progress: 1.5,
-              color: AppColors.game,
-            ),
+            body: AnimatedProgressRing(progress: 1.5, color: AppColors.game),
           ),
         ),
       );

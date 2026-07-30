@@ -22,14 +22,12 @@ class _BatchRow {
   bool checked;
   String? error;
 
-  _BatchRow({
-    required this.query,
-    required this.searchQuery,
-  })  : candidates = const [],
-        selected = null,
-        loading = true,
-        checked = true,
-        error = null;
+  _BatchRow({required this.query, required this.searchQuery})
+    : candidates = const [],
+      selected = null,
+      loading = true,
+      checked = true,
+      error = null;
 }
 
 /// Multi-line title → search Bangumi → confirm → add.
@@ -69,10 +67,12 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
     setState(() {
       _searching = true;
       _rows = lines
-          .map((q) => _BatchRow(
-                query: q,
-                searchQuery: t2s ? traditionalToSimplified(q) : q,
-              ))
+          .map(
+            (q) => _BatchRow(
+              query: q,
+              searchQuery: t2s ? traditionalToSimplified(q) : q,
+            ),
+          )
           .toList();
     });
 
@@ -178,136 +178,136 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                 ],
               ),
             ),
-              if (rows == null) ...[
-                Padding(
+            if (rows == null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 8,
+                  children: ItemCategory.values
+                      .where((c) => c != ItemCategory.game)
+                      .map((c) {
+                        final sel = _category == c;
+                        return ChoiceChip(
+                          label: Text(c.label),
+                          selected: sel,
+                          onSelected: (_) => setState(() => _category = c),
+                          selectedColor: c.color,
+                        );
+                      })
+                      .toList(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Wrap(
-                    spacing: 8,
-                    children: ItemCategory.values
-                        .where((c) => c != ItemCategory.game)
-                        .map((c) {
-                      final sel = _category == c;
-                      return ChoiceChip(
-                        label: Text(c.label),
-                        selected: sel,
-                        onSelected: (_) => setState(() => _category = c),
-                        selectedColor: c.color,
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: TextField(
-                      controller: _controller,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      decoration: InputDecoration(
-                        hintText: '每行一個標題，最多 30 行\n例如：\n無職轉生\n藥屋少女的呢喃\n…',
-                        filled: true,
-                        fillColor: AppColors.paperElevated,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
+                  child: TextField(
+                    controller: _controller,
+                    maxLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    decoration: InputDecoration(
+                      hintText: '每行一個標題，最多 30 行\n例如：\n無職轉生\n藥屋少女的呢喃\n…',
+                      filled: true,
+                      fillColor: AppColors.paperElevated,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
                       ),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: ElevatedButton(
-                    onPressed: _searching ? null : _preview,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.anime,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: ElevatedButton(
+                  onPressed: _searching ? null : _preview,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: Text(_searching ? '搜尋中…' : '預覽搜尋'),
+                ),
+              ),
+            ] else ...[
+              if (_searching) const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  itemCount: rows.length,
+                  itemBuilder: (_, i) {
+                    final row = rows[i];
+                    return Card(
+                      color: AppColors.paperElevated,
+                      child: CheckboxListTile(
+                        value: row.checked,
+                        onChanged: row.selected == null || row.loading
+                            ? null
+                            : (v) => setState(() => row.checked = v ?? false),
+                        title: Text(row.query, maxLines: 1),
+                        subtitle: row.loading
+                            ? const Text('搜尋中…')
+                            : row.error != null && row.selected == null
+                            ? Text(
+                                row.error!,
+                                style: TextStyle(color: AppColors.danger),
+                              )
+                            : Text(
+                                row.selected?.displayName ?? '',
+                                maxLines: 2,
+                              ),
+                        secondary: row.selected != null
+                            ? SizedBox(
+                                width: 40,
+                                height: 56,
+                                child: PosterImageWidget(
+                                  posterUrl: row.selected!.posterUrl,
+                                  type: _category.storageKey,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : null,
+                        controlAffinity: ListTileControlAffinity.leading,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _adding
+                            ? null
+                            : () => setState(() => _rows = null),
+                        child: const Text('返回編輯'),
+                      ),
                     ),
-                    child: Text(_searching ? '搜尋中…' : '預覽搜尋'),
-                  ),
-                ),
-              ] else ...[
-                if (_searching)
-                  const LinearProgressIndicator(minHeight: 2),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                    itemCount: rows.length,
-                    itemBuilder: (_, i) {
-                      final row = rows[i];
-                      return Card(
-                        color: AppColors.paperElevated,
-                        child: CheckboxListTile(
-                          value: row.checked,
-                          onChanged: row.selected == null || row.loading
-                              ? null
-                              : (v) =>
-                                  setState(() => row.checked = v ?? false),
-                          title: Text(row.query, maxLines: 1),
-                          subtitle: row.loading
-                              ? const Text('搜尋中…')
-                              : row.error != null && row.selected == null
-                                  ? Text(row.error!,
-                                      style: const TextStyle(
-                                          color: AppColors.danger))
-                                  : Text(
-                                      row.selected?.displayName ?? '',
-                                      maxLines: 2,
-                                    ),
-                          secondary: row.selected != null
-                              ? SizedBox(
-                                  width: 40,
-                                  height: 56,
-                                  child: PosterImageWidget(
-                                    posterUrl: row.selected!.posterUrl,
-                                    type: _category.storageKey,
-                                    fit: BoxFit.cover,
-                                  ),
-                                )
-                              : null,
-                          controlAffinity: ListTileControlAffinity.leading,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: _adding || _searching ? null : _confirmAdd,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.accent,
+                          foregroundColor: Colors.white,
                         ),
-                      );
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: _adding
-                              ? null
-                              : () => setState(() => _rows = null),
-                          child: const Text('返回編輯'),
+                        child: Text(
+                          _adding
+                              ? '新增中…'
+                              : '新增 ${rows.where((r) => r.checked).length} 部',
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: _adding || _searching ? null : _confirmAdd,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.anime,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: Text(
-                            _adding
-                                ? '新增中…'
-                                : '新增 ${rows.where((r) => r.checked).length} 部',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ],
-          ),
+          ],
         ),
+      ),
     );
   }
 }

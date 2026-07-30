@@ -35,8 +35,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
     });
 
     try {
-      final token =
-          ref.read(bangumiTokenStoreProvider).token;
+      final token = ref.read(bangumiTokenStoreProvider).token;
       if (token == null) {
         setState(() {
           _loading = false;
@@ -78,8 +77,10 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
           .map((c) => c.toItem('local_user'))
           .toList();
 
-      final existingIds =
-          ref.read(itemsNotifierProvider).map((i) => i.id).toSet();
+      final existingIds = ref
+          .read(itemsNotifierProvider)
+          .map((i) => i.id)
+          .toSet();
       final newItems = items.where((i) => !existingIds.contains(i.id)).toList();
 
       await ref.read(itemsNotifierProvider.notifier).addItems(newItems);
@@ -158,10 +159,9 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                   fillColor: AppColors.paperElevated,
                 ),
                 items: ItemCategory.values
-                    .map((c) => DropdownMenuItem(
-                          value: c,
-                          child: Text(c.label),
-                        ))
+                    .map(
+                      (c) => DropdownMenuItem(value: c, child: Text(c.label)),
+                    )
                     .toList(),
                 onChanged: (c) {
                   if (c != null) {
@@ -179,34 +179,30 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? Center(
-                          child: Text(_error!,
-                              style: const TextStyle(color: AppColors.danger)),
-                        )
-                      : _collections.isEmpty
-                          ? const Center(
-                              child: Text(
-                                '此分類暫無收藏',
-                                style: TextStyle(color: AppColors.inkMuted),
-                              ),
-                            )
-                          : ListView(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              children: [
-                                ..._buildGroup(
-                                    grouped, 2, '在看', AppColors.anime),
-                                ..._buildGroup(
-                                    grouped, 1, '想看', AppColors.lightNovel),
-                                ..._buildGroup(
-                                    grouped, 3, '看過', AppColors.success),
-                                ..._buildGroup(
-                                    grouped, 4, '擱置', AppColors.warning),
-                                ..._buildGroup(
-                                    grouped, 5, '拋棄', AppColors.danger),
-                                const SizedBox(height: 80),
-                              ],
-                            ),
+                  ? Center(
+                      child: Text(
+                        _error!,
+                        style: TextStyle(color: AppColors.danger),
+                      ),
+                    )
+                  : _collections.isEmpty
+                  ? Center(
+                      child: Text(
+                        '此分類暫無收藏',
+                        style: TextStyle(color: AppColors.inkMuted),
+                      ),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      children: [
+                        ..._buildGroup(grouped, 2, '在看', AppColors.anime),
+                        ..._buildGroup(grouped, 1, '想看', AppColors.lightNovel),
+                        ..._buildGroup(grouped, 3, '看過', AppColors.success),
+                        ..._buildGroup(grouped, 4, '擱置', AppColors.warning),
+                        ..._buildGroup(grouped, 5, '拋棄', AppColors.danger),
+                        const SizedBox(height: 80),
+                      ],
+                    ),
             ),
           ],
         ),
@@ -220,7 +216,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                 child: ElevatedButton(
                   onPressed: _importing ? null : _importSelected,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.anime,
+                    backgroundColor: AppColors.accent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
@@ -232,12 +228,16 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
                         )
                       : Text(
                           '匯入 ${_selected.length} 個項目',
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                 ),
               ),
@@ -246,8 +246,12 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
     );
   }
 
-  List<Widget> _buildGroup(Map<int, List<BangumiCollection>> grouped, int status,
-      String label, Color color) {
+  List<Widget> _buildGroup(
+    Map<int, List<BangumiCollection>> grouped,
+    int status,
+    String label,
+    Color color,
+  ) {
     final items = grouped[status] ?? [];
     if (items.isEmpty) return [];
 
@@ -292,7 +296,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
         color: AppColors.paperElevated,
         borderRadius: BorderRadius.circular(10),
         border: isSelected
-            ? Border.all(color: AppColors.anime, width: 1)
+            ? Border.all(color: AppColors.accent, width: 1)
             : null,
       ),
       child: CheckboxListTile(
@@ -317,14 +321,19 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
         ),
         subtitle: Text(
           alreadyExists ? '已存在' : (c.eps != null ? '${c.eps} 集' : ''),
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 11, color: AppColors.textMuted),
         ),
         secondary: c.posterUrl != null
             ? ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: PosterImageWidget(
                   posterUrl: c.posterUrl,
-                  type: switch (c.type) { 2 => 'anime', 1 => 'manga', 4 => 'game', _ => 'anime' },
+                  type: switch (c.type) {
+                    2 => 'anime',
+                    1 => 'manga',
+                    4 => 'game',
+                    _ => 'anime',
+                  },
                   width: 40,
                   height: 56,
                   fit: BoxFit.cover,
@@ -333,7 +342,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
               )
             : null,
         controlAffinity: ListTileControlAffinity.trailing,
-        activeColor: AppColors.anime,
+        activeColor: AppColors.accent,
         checkColor: Colors.white,
       ),
     );

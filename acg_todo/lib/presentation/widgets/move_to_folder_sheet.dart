@@ -68,8 +68,10 @@ Future<void> showMoveToFolderSheet(
                 },
               ),
             ListTile(
-              leading: const Icon(Icons.create_new_folder_outlined,
-                  color: AppColors.anime),
+              leading: Icon(
+                Icons.create_new_folder_outlined,
+                color: AppColors.accent,
+              ),
               title: const Text('新建並移入'),
               onTap: () async {
                 Navigator.pop(ctx);

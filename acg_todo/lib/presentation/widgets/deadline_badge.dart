@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide DateUtils;
 
 import 'package:acg_todo/core/theme/app_colors.dart';
+import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/utils/date_utils.dart';
 
 class DeadlineBadge extends StatelessWidget {
@@ -19,13 +20,7 @@ class DeadlineBadge extends StatelessWidget {
         color: AppColors.paperElevated.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.55)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x122C2416),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: AppShadows.soft,
       ),
       child: Text(
         DateUtils.formatCountdown(deadline),

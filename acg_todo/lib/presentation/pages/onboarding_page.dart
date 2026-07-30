@@ -46,99 +46,99 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       body: SafeArea(
         child: Column(
           children: [
-              // Skip button
-              Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: TextButton(
-                    onPressed: _finish,
-                    child: const Text(
-                      '跳過',
-                      style: TextStyle(color: AppColors.textMuted),
+            // Skip button
+            Align(
+              alignment: Alignment.topRight,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: TextButton(
+                  onPressed: _finish,
+                  child: Text(
+                    '跳過',
+                    style: TextStyle(color: AppColors.textMuted),
+                  ),
+                ),
+              ),
+            ),
+
+            // Pages
+            Expanded(
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: (i) => setState(() => _currentPage = i),
+                children: [
+                  _OnboardingStep(
+                    icon: Icons.movie_filter_outlined,
+                    color: AppColors.anime,
+                    title: '歡迎使用 ACG To-Do',
+                    description: '管理你的 Anime、Manga、Light Novel、Game 進度',
+                  ),
+                  _OnboardingStep(
+                    icon: Icons.category_outlined,
+                    color: AppColors.manga,
+                    title: '進度追蹤',
+                    description: '記錄目前看到第幾集、讀到第幾章、玩到多少人百分比',
+                  ),
+                  _OnboardingStep(
+                    icon: Icons.notifications_active_outlined,
+                    color: AppColors.lightNovel,
+                    title: '不要錯過期限',
+                    description: '設定目標完成日，快到期時推播通知提醒你',
+                  ),
+                ],
+              ),
+            ),
+
+            // Dots indicator
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                3,
+                (i) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  width: _currentPage == i ? 24 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: _currentPage == i
+                        ? AppColors.accent
+                        : AppColors.borderSubtle,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Next / Done button
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _nextPage,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    _currentPage < 2 ? '下一步' : '開始使用',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
               ),
-
-              // Pages
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: (i) => setState(() => _currentPage = i),
-                  children: const [
-                    _OnboardingStep(
-                      icon: Icons.movie_filter_outlined,
-                      color: AppColors.anime,
-                      title: '歡迎使用 ACG To-Do',
-                      description: '管理你的 Anime、Manga、Light Novel、Game 進度',
-                    ),
-                    _OnboardingStep(
-                      icon: Icons.category_outlined,
-                      color: AppColors.manga,
-                      title: '進度追蹤',
-                      description: '記錄目前看到第幾集、讀到第幾章、玩到多少人百分比',
-                    ),
-                    _OnboardingStep(
-                      icon: Icons.notifications_active_outlined,
-                      color: AppColors.lightNovel,
-                      title: '不要錯過期限',
-                      description: '設定目標完成日，快到期時推播通知提醒你',
-                    ),
-                  ],
-                ),
-              ),
-
-              // Dots indicator
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  3,
-                  (i) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: _currentPage == i ? 24 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: _currentPage == i
-                          ? AppColors.anime
-                          : AppColors.borderSubtle,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Next / Done button
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _nextPage,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.anime,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                    child: Text(
-                      _currentPage < 2 ? '下一步' : '開始使用',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
     );
   }
 }
@@ -176,16 +176,13 @@ class _OnboardingStep extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
           Text(
             description,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15,
               color: AppColors.textSecondary,
               height: 1.5,

@@ -69,39 +69,39 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               ),
             ),
             Expanded(
-                child: notifications.isEmpty
-                    ? _emptyState()
-                    : ListView(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: [
-                          _maybeSection(
-                            '今日目標',
-                            grouped[ReminderTypes.dailyGoal],
-                            Icons.flag_outlined,
-                            AppColors.anime,
-                            itemMap,
-                          ),
-                          ..._deadlineSections(grouped, itemMap),
-                          _maybeSection(
-                            '已逾期',
-                            grouped[ReminderTypes.overdue],
-                            Icons.warning_amber,
-                            AppColors.danger,
-                            itemMap,
-                          ),
-                          _maybeSection(
-                            '進度停滯',
-                            grouped[ReminderTypes.stale],
-                            Icons.hourglass_disabled,
-                            AppColors.textSecondary,
-                            itemMap,
-                          ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
+              child: notifications.isEmpty
+                  ? _emptyState()
+                  : ListView(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      children: [
+                        _maybeSection(
+                          '今日目標',
+                          grouped[ReminderTypes.dailyGoal],
+                          Icons.flag_outlined,
+                          AppColors.accent,
+                          itemMap,
+                        ),
+                        ..._deadlineSections(grouped, itemMap),
+                        _maybeSection(
+                          '已逾期',
+                          grouped[ReminderTypes.overdue],
+                          Icons.warning_amber,
+                          AppColors.danger,
+                          itemMap,
+                        ),
+                        _maybeSection(
+                          '進度停滯',
+                          grouped[ReminderTypes.stale],
+                          Icons.hourglass_disabled,
+                          AppColors.textSecondary,
+                          itemMap,
+                        ),
+                      ],
+                    ),
+            ),
+          ],
         ),
+      ),
     );
   }
 
@@ -109,14 +109,15 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     Map<String, List<AppNotification>> grouped,
     Map<String, Item> itemMap,
   ) {
-    final keys = grouped.keys
-        .where((k) => ReminderTypes.parseDeadlineDays(k) != null)
-        .toList()
-      ..sort((a, b) {
-        final da = ReminderTypes.parseDeadlineDays(a)!;
-        final db = ReminderTypes.parseDeadlineDays(b)!;
-        return da.compareTo(db);
-      });
+    final keys =
+        grouped.keys
+            .where((k) => ReminderTypes.parseDeadlineDays(k) != null)
+            .toList()
+          ..sort((a, b) {
+            final da = ReminderTypes.parseDeadlineDays(a)!;
+            final db = ReminderTypes.parseDeadlineDays(b)!;
+            return da.compareTo(db);
+          });
     return [
       for (final k in keys)
         _maybeSection(
@@ -181,16 +182,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     );
   }
 
-  Widget _tile(
-    AppNotification n,
-    Map<String, Item> itemMap,
-    Color color,
-  ) {
+  Widget _tile(AppNotification n, Map<String, Item> itemMap, Color color) {
     final isDaily = n.type == ReminderTypes.dailyGoal;
     final item = itemMap[n.itemId];
-    final title = isDaily
-        ? '今日目標未完成'
-        : (item?.title ?? n.itemId);
+    final title = isDaily ? '今日目標未完成' : (item?.title ?? n.itemId);
     final subtitle = _subtitleFor(n.type);
 
     return Padding(
@@ -202,10 +197,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
             subtitle,
-            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 12),
           ),
           trailing: isDaily || item == null
-              ? const Icon(Icons.chevron_right, color: AppColors.textMuted)
+              ? Icon(Icons.chevron_right, color: AppColors.textMuted)
               : IconButton(
                   tooltip: '+1',
                   icon: Icon(Icons.add_circle, color: color),
@@ -257,13 +252,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.notifications_none,
-              size: 64, color: AppColors.inkMuted),
+          Icon(Icons.notifications_none, size: 64, color: AppColors.inkMuted),
           const SizedBox(height: 12),
-          Text(
-            '目前沒有通知',
-            style: const TextStyle(color: AppColors.inkMuted),
-          ),
+          Text('目前沒有通知', style: TextStyle(color: AppColors.inkMuted)),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () async {

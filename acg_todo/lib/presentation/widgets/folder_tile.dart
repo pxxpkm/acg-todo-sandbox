@@ -40,9 +40,7 @@ class FolderTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             color: AppColors.paperElevated,
             border: Border.all(
-              color: isDropHighlight
-                  ? AppColors.anime
-                  : AppColors.borderSubtle,
+              color: isDropHighlight ? AppColors.accent : AppColors.borderSubtle,
               width: isDropHighlight ? 2 : 1,
             ),
             boxShadow: const [
@@ -73,7 +71,7 @@ class FolderTile extends StatelessWidget {
                         folder.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                           color: AppColors.inkPrimary,
@@ -82,10 +80,7 @@ class FolderTile extends StatelessWidget {
                     ),
                     Text(
                       '$count',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: AppColors.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 11, color: AppColors.inkMuted),
                     ),
                   ],
                 ),

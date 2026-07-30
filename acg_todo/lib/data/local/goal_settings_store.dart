@@ -20,9 +20,22 @@ class GoalSettingsStore {
   static const _titleS2tKey = 'title_simp_to_trad';
   static const _homeHeroModeKey = 'home_hero_mode';
   static const _homeHeroItemIdKey = 'home_hero_item_id';
+
   /// Library wall image fit: cover | contain
   static const _posterFitKey = 'poster_image_fit';
+
+  /// Library view mode: shelf (default) | wall
+  static const _libraryViewKey = 'library_view_mode';
+
+  /// Fun ambient particles on home hero (default on).
+  static const _funParticlesKey = 'fun_particles';
   static const _lastBackupAtKey = 'last_backup_at';
+
+  /// Theme selection: system | manual (+ current pack id)
+  static const _themeModeKey = 'theme_mode';
+  static const _themePackKey = 'theme_pack';
+  static const _themeLightPackKey = 'theme_light_pack';
+  static const _themeDarkPackKey = 'theme_dark_pack';
   static const _rollingDaysKey = 'goal_rolling_days';
   static const _rollingTargetKey = 'goal_rolling_target';
   static const _monthTargetKey = 'goal_month_target';
@@ -91,7 +104,13 @@ class GoalSettingsStore {
       _putLocal(_homeHeroModeKey, u['home_hero_mode']);
       _putLocal(_homeHeroItemIdKey, u['home_hero_item_id']);
       _putLocal(_posterFitKey, u['poster_image_fit']);
+      _putLocal(_libraryViewKey, u['library_view_mode']);
+      _putLocal(_funParticlesKey, u['fun_particles']);
       _putLocal(_lastBackupAtKey, u['last_backup_at']);
+      _putLocal(_themeModeKey, u['theme_mode']);
+      _putLocal(_themePackKey, u['theme_pack']);
+      _putLocal(_themeLightPackKey, u['theme_light_pack']);
+      _putLocal(_themeDarkPackKey, u['theme_dark_pack']);
     }
     final days = settings['progressDays'];
     if (days is Map) {
@@ -169,8 +188,7 @@ class GoalSettingsStore {
       _kv.get(_rollingEnabledKey, defaultValue: true) as bool;
   bool get monthEnabled =>
       _kv.get(_monthEnabledKey, defaultValue: true) as bool;
-  bool get yearEnabled =>
-      _kv.get(_yearEnabledKey, defaultValue: true) as bool;
+  bool get yearEnabled => _kv.get(_yearEnabledKey, defaultValue: true) as bool;
 
   Future<void> setRollingEnabled(bool v) async =>
       _kv.put(_rollingEnabledKey, v);
@@ -181,10 +199,7 @@ class GoalSettingsStore {
       ReminderTypes.parseOffsets(_kv.get(_deadlineOffsetsKey) as String?);
 
   Future<void> setDeadlineReminderDays(List<int> days) async {
-    await _kv.put(
-      _deadlineOffsetsKey,
-      ReminderTypes.encodeOffsets(days),
-    );
+    await _kv.put(_deadlineOffsetsKey, ReminderTypes.encodeOffsets(days));
   }
 
   bool get deadlineRemindOverdue =>
@@ -233,8 +248,7 @@ class GoalSettingsStore {
   }
 
   /// Convert simplified Chinese titles to traditional on add/display.
-  bool get titleSimpToTrad =>
-      _kv.get(_titleS2tKey, defaultValue: true) as bool;
+  bool get titleSimpToTrad => _kv.get(_titleS2tKey, defaultValue: true) as bool;
 
   Future<void> setTitleSimpToTrad(bool enabled) async {
     await _kv.put(_titleS2tKey, enabled);
@@ -282,6 +296,82 @@ class GoalSettingsStore {
   Future<void> setPosterImageFit(String fit) async {
     if (fit != 'cover' && fit != 'contain') return;
     await _kv.put(_posterFitKey, fit);
+  }
+
+  /// Library view mode: `shelf` (default, 原木書架) | `wall` (海報牆).
+  String get libraryViewMode {
+    final v = _kv.get(_libraryViewKey) as String?;
+    if (v == 'wall') return 'wall';
+    return 'shelf';
+  }
+
+  Future<void> setLibraryViewMode(String mode) async {
+    if (mode != 'shelf' && mode != 'wall') return;
+    await _kv.put(_libraryViewKey, mode);
+  }
+
+  /// Ambient fun particles on Home Hero (default **true**).
+  bool get funParticles {
+    final v = _kv.get(_funParticlesKey);
+    if (v is bool) return v;
+    return true;
+  }
+
+  Future<void> setFunParticles(bool on) async {
+    await _kv.put(_funParticlesKey, on);
+  }
+
+  /// Theme mode: `system` (default) | `manual` (一撳即用).
+  ///
+  /// Legacy migration: stored `light` / `dark` (fixed-brightness v1 picker)
+  /// reads back as `manual`; [themePackId] then falls back to the
+  /// per-brightness memory so the visible theme is unchanged.
+  String get themeMode {
+    final v = _kv.get(_themeModeKey) as String?;
+    if (v == 'manual' || v == 'light' || v == 'dark') return 'manual';
+    return 'system';
+  }
+
+  Future<void> setThemeMode(String mode) async {
+    if (mode != 'system' && mode != 'manual') return;
+    await _kv.put(_themeModeKey, mode);
+  }
+
+  /// Pack used in `manual` mode (一撳即用).
+  /// Falls back to the legacy per-brightness memory, then paper.
+  String get themePackId {
+    final v = _kv.get(_themePackKey) as String?;
+    if (v != null && v.isNotEmpty) return v;
+    final legacy = _kv.get(_themeModeKey) as String?;
+    if (legacy == 'dark') return themeDarkPackId;
+    return themeLightPackId;
+  }
+
+  Future<void> setThemePackId(String id) async {
+    if (id.isEmpty) return;
+    await _kv.put(_themePackKey, id);
+  }
+
+  /// Light-brightness pack id (default `paper`).
+  String get themeLightPackId =>
+      (_kv.get(_themeLightPackKey) as String?)?.isNotEmpty == true
+      ? _kv.get(_themeLightPackKey) as String
+      : 'paper';
+
+  Future<void> setThemeLightPackId(String id) async {
+    if (id.isEmpty) return;
+    await _kv.put(_themeLightPackKey, id);
+  }
+
+  /// Dark-brightness pack id (default `night`).
+  String get themeDarkPackId =>
+      (_kv.get(_themeDarkPackKey) as String?)?.isNotEmpty == true
+      ? _kv.get(_themeDarkPackKey) as String
+      : 'night';
+
+  Future<void> setThemeDarkPackId(String id) async {
+    if (id.isEmpty) return;
+    await _kv.put(_themeDarkPackKey, id);
   }
 
   /// ISO-8601 UTC of last successful export; null if never.
@@ -344,8 +434,7 @@ class GoalSettingsStore {
     await _kv.flush();
   }
 
-  Future<void> clearTodayProgress([DateTime? now]) =>
-      setTodayProgress(0, now);
+  Future<void> clearTodayProgress([DateTime? now]) => setTodayProgress(0, now);
 
   Future<void> _zeroDayKeys(Iterable<String> keys) async {
     for (final key in keys) {
@@ -490,7 +579,13 @@ class GoalSettingsStore {
         'home_hero_mode': homeHeroMode,
         'home_hero_item_id': homeHeroItemId ?? '',
         'poster_image_fit': posterImageFit,
+        'library_view_mode': libraryViewMode,
+        'fun_particles': funParticles,
         'last_backup_at': lastBackupAtIso ?? '',
+        'theme_mode': themeMode,
+        'theme_pack': themePackId,
+        'theme_light_pack': themeLightPackId,
+        'theme_dark_pack': themeDarkPackId,
       },
       'progressDays': progressDays,
     };
@@ -578,6 +673,19 @@ class GoalSettingsStore {
       }
       final fit = u['poster_image_fit'];
       if (fit is String) await setPosterImageFit(fit);
+      final viewMode = u['library_view_mode'];
+      if (viewMode is String) await setLibraryViewMode(viewMode);
+      if (u['fun_particles'] is bool) {
+        await setFunParticles(u['fun_particles'] as bool);
+      }
+      final themeModeStr = u['theme_mode'];
+      if (themeModeStr is String) await setThemeMode(themeModeStr);
+      final themePack = u['theme_pack'];
+      if (themePack is String) await setThemePackId(themePack);
+      final lightPack = u['theme_light_pack'];
+      if (lightPack is String) await setThemeLightPackId(lightPack);
+      final darkPack = u['theme_dark_pack'];
+      if (darkPack is String) await setThemeDarkPackId(darkPack);
       final lastBak = u['last_backup_at'];
       if (lastBak is String && lastBak.isNotEmpty) {
         await _kv.put(_lastBackupAtKey, lastBak);
@@ -621,8 +729,7 @@ class _MemorySettingsKv implements _SettingsKv {
   final Map<String, dynamic> data;
   Future<void> Function()? onFlush;
 
-  _MemorySettingsKv(this.data, Future<void> Function()? onFlush)
-      : onFlush = onFlush;
+  _MemorySettingsKv(this.data, this.onFlush);
 
   @override
   dynamic get(String key, {dynamic defaultValue}) {

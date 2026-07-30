@@ -60,7 +60,7 @@ class HomePriorityBoard extends StatelessWidget {
         final watchingLane = _PinLane(
           tier: PinTier.watching,
           title: '正在追',
-          accent: AppColors.anime,
+          accent: AppColors.accent,
           items: watching,
           cardSize: cardSize,
           onTap: onTap,
@@ -100,11 +100,7 @@ class HomePriorityBoard extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
           child: Column(
-            children: [
-              watchingLane,
-              const SizedBox(height: 6),
-              priorityLane,
-            ],
+            children: [watchingLane, const SizedBox(height: 6), priorityLane],
           ),
         );
       },
@@ -255,23 +251,19 @@ class _PinLane extends StatelessWidget {
                                   return AnimatedBuilder(
                                     animation: animation,
                                     builder: (context, _) {
-                                      final t = Curves.easeInOut
-                                          .transform(animation.value);
+                                      final t = Curves.easeInOut.transform(
+                                        animation.value,
+                                      );
                                       return Material(
                                         elevation: 2 + 6 * t,
                                         color: Colors.transparent,
-                                        borderRadius:
-                                            BorderRadius.circular(16),
+                                        borderRadius: BorderRadius.circular(16),
                                         child: child,
                                       );
                                     },
                                   );
                                 },
-                                onReorder: (o, n) {
-                                  var newIndex = n;
-                                  if (o < newIndex) newIndex -= 1;
-                                  onReorder!(tier, o, newIndex);
-                                },
+                                onReorderItem: (o, n) => onReorder!(tier, o, n),
                                 itemCount: items.length,
                                 itemBuilder: (context, i) {
                                   final item = items[i];
@@ -324,11 +316,7 @@ class _PinLane extends StatelessWidget {
     );
   }
 
-  Widget _reorderableCard(
-    Item item, {
-    required int index,
-    required Key key,
-  }) {
+  Widget _reorderableCard(Item item, {required int index, required Key key}) {
     return Padding(
       key: key,
       padding: const EdgeInsets.only(right: _itemGap),
@@ -345,8 +333,9 @@ class _PinLane extends StatelessWidget {
               heroTag: '',
               onTap: () => onTap(item),
               onMenu: onMenu != null ? () => onMenu!(item) : null,
-              onIncrement:
-                  onIncrement != null ? () => onIncrement!(item) : null,
+              onIncrement: onIncrement != null
+                  ? () => onIncrement!(item)
+                  : null,
               showIncrement: onIncrement != null,
               longPressOpensMenu: false,
             ),

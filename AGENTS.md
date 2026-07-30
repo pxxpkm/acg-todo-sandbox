@@ -21,7 +21,7 @@ against deadlines, and manage goals / pins / folders.
 | External API | **Bangumi** (primary) + **AniList GraphQL** (secondary) |
 | Metadata search | `SourceRegistry` + `MediaSourceAdapter` (`lib/data/metadata/`) |
 | Routing | go_router |
-| UI | Paper light theme (`AppColors` / `AppTheme`) |
+| UI | Multi-theme: `AppColors` facade bound to 1 of 6 `AppThemePack`（紙/夜/墨/櫻/森/砂） |
 | Charts | fl_chart |
 | Code generation | freezed, json_serializable, riverpod_generator |
 
@@ -79,7 +79,15 @@ lib/
 1. **Repository pattern** — no Supabase/AniList/Bangumi calls from widgets.
 2. **Riverpod** — list mutations go through `ItemsNotifier` (prefer **patch by id**, full refresh only for reorder / pin reindex / bulk).
 3. **Metadata adapters** — new sources: implement `MediaSourceAdapter`, register in `sourceRegistryProvider`.
-4. **Theme** — `AppColors` only; paper light is default (`AppTheme.dark` aliases light).
+4. **Theme** — never hardcode colors: `AppColors.xxx` resolves via the bound pack
+   (`AppColors.bindPack` at root; `MaterialApp.router` is key-remounted per pack
+   so routes repaint). Picker in 設定 → 主題: `theme_mode` = `system`/`manual`;
+   manual uses `theme_pack` (一撳即用); `theme_light_pack`/`theme_dark_pack` are
+   the per-brightness memories used by system mode (all in `GoalSettingsStore`).
+   Brand accents use `AppColors.accent`; category colors (`anime/manga/...`)
+   stay category-only. New pack = one `AppThemePack` entry in
+   `core/theme/app_palette.dart`. Raw `Color(0x…)` only inside `core/theme/`
+   or on-poster overlays.
 5. **Logging** — `Logger`, never `print` in production paths.
 6. **Hero** — session browse does not change pin tiers; `pinHomeHero` is settings-only.
 

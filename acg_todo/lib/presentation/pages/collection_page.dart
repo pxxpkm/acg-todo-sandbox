@@ -24,10 +24,9 @@ class CollectionPage extends ConsumerWidget {
     final folders = ref.watch(foldersNotifierProvider);
     final items = ref.watch(itemsNotifierProvider);
 
-    final userFolders = folders
-        .where((f) => f.id != SystemFolders.completedId)
-        .toList()
-      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    final userFolders =
+        folders.where((f) => f.id != SystemFolders.completedId).toList()
+          ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
     final completedFolder = folders
         .where((f) => f.id == SystemFolders.completedId)
@@ -61,7 +60,10 @@ class CollectionPage extends ConsumerWidget {
                     ),
                     TextButton.icon(
                       onPressed: () => _createFolder(context, ref),
-                      icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                      icon: const Icon(
+                        Icons.create_new_folder_outlined,
+                        size: 18,
+                      ),
                       label: const Text('新增'),
                     ),
                   ],
@@ -108,9 +110,8 @@ class CollectionPage extends ConsumerWidget {
                           folder: folder,
                           count: _countInFolder(items, folder.id),
                           previewItems: _previewInFolder(items, folder.id),
-                          onTap: () => context.go(
-                            libraryLocationForFolder(folder.id),
-                          ),
+                          onTap: () =>
+                              context.go(libraryLocationForFolder(folder.id)),
                           onLongPress: () =>
                               _folderActions(context, ref, folder),
                         ),
@@ -120,9 +121,7 @@ class CollectionPage extends ConsumerWidget {
                           count: completed.length,
                           previewItems: completed.take(4).toList(),
                           onTap: () => context.go(
-                            libraryLocationForFolder(
-                              SystemFolders.completedId,
-                            ),
+                            libraryLocationForFolder(SystemFolders.completedId),
                           ),
                           onLongPress: () {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -161,9 +160,7 @@ class CollectionPage extends ConsumerWidget {
   }
 
   static int _countInFolder(List<Item> items, String folderId) {
-    return items
-        .where((i) => i.folderId == folderId && isActiveItem(i))
-        .length;
+    return items.where((i) => i.folderId == folderId && isActiveItem(i)).length;
   }
 
   static List<Item> _previewInFolder(List<Item> items, String folderId) {
@@ -213,7 +210,7 @@ class CollectionPage extends ConsumerWidget {
               onTap: () => Navigator.pop(ctx, 'rename'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: AppColors.danger),
+              leading: Icon(Icons.delete_outline, color: AppColors.danger),
               title: const Text('刪除資料夾'),
               subtitle: const Text('作品會回到未分類'),
               onTap: () => Navigator.pop(ctx, 'delete'),
@@ -235,7 +232,9 @@ class CollectionPage extends ConsumerWidget {
         initial: folder.name,
       );
       if (name != null && name.isNotEmpty) {
-        await ref.read(foldersNotifierProvider.notifier).rename(folder.id, name);
+        await ref
+            .read(foldersNotifierProvider.notifier)
+            .rename(folder.id, name);
       }
       return;
     }
@@ -386,10 +385,7 @@ class _EmptyCollection extends StatelessWidget {
   final VoidCallback onCreate;
   final VoidCallback onSearch;
 
-  const _EmptyCollection({
-    required this.onCreate,
-    required this.onSearch,
-  });
+  const _EmptyCollection({required this.onCreate, required this.onSearch});
 
   @override
   Widget build(BuildContext context) {
@@ -419,10 +415,7 @@ class _EmptyCollection extends StatelessWidget {
               label: const Text('新增資料夾'),
             ),
             const SizedBox(height: 8),
-            TextButton(
-              onPressed: onSearch,
-              child: const Text('搜尋並加入'),
-            ),
+            TextButton(onPressed: onSearch, child: const Text('搜尋並加入')),
           ],
         ),
       ),

@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 
 import 'package:acg_todo/core/router/app_router.dart';
+import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_theme.dart';
 import 'package:acg_todo/core/utils/logger.dart';
 import 'package:acg_todo/data/local/goal_settings_store.dart';
@@ -20,6 +21,7 @@ import 'package:acg_todo/data/local/server_library_store.dart';
 import 'package:acg_todo/data/local/server_notification_store.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
+import 'package:acg_todo/presentation/providers/theme_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -85,8 +87,7 @@ void main() async {
     }
 
     late final NotificationStore notificationStore;
-    if (libraryStore.backendId == LibraryBackendIds.server &&
-        health != null) {
+    if (libraryStore.backendId == LibraryBackendIds.server && health != null) {
       final serverNotif = ServerNotificationStore(
         baseUrl: health.baseUrl,
         libraryStore: libraryStore,
@@ -100,8 +101,9 @@ void main() async {
             await serverNotif.replaceAll(events);
           }
           serverNotif.loadPrefs(hiveNotif.exportPrefs());
-          final bundle =
-              Map<String, dynamic>.from(libraryStore.getSettingsBundle());
+          final bundle = Map<String, dynamic>.from(
+            libraryStore.getSettingsBundle(),
+          );
           bundle['notifications'] = serverNotif.exportPrefs();
           await libraryStore.putSettingsBundle(bundle);
           Logger().i(
@@ -149,10 +151,7 @@ void main() async {
     final supabaseUrl = const String.fromEnvironment('SUPABASE_URL');
     final supabaseKey = const String.fromEnvironment('SUPABASE_ANON_KEY');
     if (supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty) {
-      await Supabase.initialize(
-        url: supabaseUrl,
-        publishableKey: supabaseKey,
-      );
+      await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
       Logger().i('Supabase initialized');
     } else {
       Logger().w('Supabase not configured — offline mode');
@@ -268,11 +267,22 @@ class _AcgTodoAppState extends ConsumerState<AcgTodoApp>
   @override
   Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
+    // Re-resolve the theme pack when settings change (tick) or the OS /
+    // browser flips brightness while in "跟系統" mode.
+    ref.watch(themeTickProvider);
+    final store = ref.watch(goalSettingsStoreProvider);
+    final platformBrightness = MediaQuery.platformBrightnessOf(context);
+    final pack = resolveThemePack(store, platformBrightness);
+    AppColors.bindPack(pack);
 
     return MaterialApp.router(
+      // Remount the whole router subtree on pack change: routes are built
+      // once by go_router and read AppColors (a global, not Inherited),
+      // so without this pages keep the palette from app start.
+      key: ValueKey('app_${pack.id}'),
       title: 'ACG To-Do',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.fromPack(pack),
       routerConfig: router,
     );
   }

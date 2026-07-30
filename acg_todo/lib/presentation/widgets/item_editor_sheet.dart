@@ -68,9 +68,9 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
     final ok = await notifier.updateTitle(widget.itemId, _title.text);
     if (!ok) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('標題不可為空')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('標題不可為空')));
       }
       return;
     }
@@ -89,10 +89,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
         .where((i) => i.id == widget.itemId)
         .firstOrNull;
     if (item == null) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Text('項目不存在'),
-      );
+      return const Padding(padding: EdgeInsets.all(24), child: Text('項目不存在'));
     }
     _ensureFrom(item);
     final suggestions = ref.read(itemsRepositoryProvider).allTags();
@@ -119,17 +116,14 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _type,
+              initialValue: _type,
               decoration: const InputDecoration(
                 labelText: '類型',
                 border: OutlineInputBorder(),
               ),
               items: [
                 for (final c in ItemCategory.values)
-                  DropdownMenuItem(
-                    value: c.storageKey,
-                    child: Text(c.label),
-                  ),
+                  DropdownMenuItem(value: c.storageKey, child: Text(c.label)),
               ],
               onChanged: (v) {
                 if (v == null) return;
@@ -146,7 +140,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _status,
+              initialValue: _status,
               decoration: const InputDecoration(
                 labelText: '狀態',
                 border: OutlineInputBorder(),
@@ -163,7 +157,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
               },
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               '置頂層級',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
@@ -184,7 +178,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             const SizedBox(height: 12),
             Text(
               '我的評分${_userScore != null ? '：${formatUserScore(_userScore!)}' : '：未評'}',
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             Slider(
               value: _userScore ?? 7.0,
@@ -202,7 +196,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               '標籤',
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
@@ -216,10 +210,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
               const SizedBox(height: 12),
               Text(
                 '站點評分 ★ ${item.score!.toStringAsFixed(1)}（唯讀）',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textMuted,
-                ),
+                style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ],
             const SizedBox(height: 16),
@@ -230,10 +221,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
                   child: const Text('取消'),
                 ),
                 const Spacer(),
-                FilledButton(
-                  onPressed: _save,
-                  child: const Text('儲存'),
-                ),
+                FilledButton(onPressed: _save, child: const Text('儲存')),
               ],
             ),
           ],
