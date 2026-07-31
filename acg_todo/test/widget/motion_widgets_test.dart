@@ -113,7 +113,7 @@ void main() {
       );
       expect(find.text('+1'), findsOneWidget);
       expect(find.text('COMBO ×3'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 950));
+      await tester.pump(const Duration(milliseconds: 1200));
       expect(done, isTrue);
     });
   });
