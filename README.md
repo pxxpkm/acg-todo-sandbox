@@ -350,7 +350,10 @@ python proxy_server.py --port 8090
 
 ## License & privacy
 
-- Source as in this repo; respect Bangumi / AniList terms and rate limits.  
+- **License:** [Apache License 2.0](LICENSE) — see also [NOTICE](NOTICE).  
+- **Your code in this repo** may be used under Apache-2.0 (including commercial use, with attribution).  
+- **Dependencies** (Flutter packages, SDK, fonts, etc.) keep **their own** licenses; this grant does not re-license them.  
+- **Bangumi / AniList** (and similar APIs) are governed by **their terms of service**, not Apache-2.0.  
 - **Do not** commit `.env`, `library.db`, or token credential files.  
 - Commit author metadata is whatever appears in git history.
 

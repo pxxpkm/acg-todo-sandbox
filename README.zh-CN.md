@@ -352,7 +352,10 @@ python proxy_server.py --port 8090
 
 ## 授權與隱私
 
-- 源碼以本倉庫為準；使用第三方 API（Bangumi／AniList）請遵守其服務條款與頻率限制。  
+- **授權：** [Apache License 2.0](LICENSE)（另見 [NOTICE](NOTICE)）。  
+- **本倉庫你的程式碼**可在 Apache-2.0 下使用（含商用，須保留聲明）。  
+- **依賴庫**（Flutter 套件、SDK、字型等）各自保留**原授權**；本授權**不**改寫第三方授權。  
+- **Bangumi／AniList** 等 API 受**其服務條款**約束，**不**屬 Apache-2.0 授權範圍。  
 - **不要**把含個人 token 的 `.env`、`library.db`、token 檔 commit 上去。  
 - Git 歷史中的 commit 作者資訊以各 commit 為準。
 
