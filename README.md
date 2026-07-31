@@ -1,92 +1,94 @@
-# ACG To-Do（實驗沙盒）
+# ACG To-Do (Lab Sandbox)
 
-跨平台 ACG 進度追蹤：**動畫 / 漫畫 / 輕小說 / 遊戲**。  
-用 Bangumi／AniList 搜尋加入作品、記進度與限期、釘選與資料夾、多主題與書櫃／Cover Flow 等實驗 UI。
+**Languages:** [English](README.md) · [中文](README.zh-CN.md)
+
+Cross-platform backlog tracker for **Anime / Manga / Light Novels / Games**.  
+Search Bangumi & AniList, track progress and deadlines, pins & folders, multi-theme UI, bookshelf views, Cover Flow hero, and other experimental surfaces.
 
 | | |
 |--|--|
-| **版本** | v1.1.0+2（見 `acg_todo/pubspec.yaml`、`CHANGELOG.md`） |
+| **Version** | v1.1.0+2 (see `acg_todo/pubspec.yaml`, `CHANGELOG.md`) |
 | **GitHub** | [pxxpkm/acg-todo-sandbox](https://github.com/pxxpkm/acg-todo-sandbox) |
-| **定位** | **Lab / 實驗版** — 可大膽試 UI；**不是**正式產品線的唯一真相源 |
+| **Role** | **Lab / experimental** — UI experiments welcome; **not** the sole production source of truth |
 
-> 正式產品若另有 repo（例如 `aime-to-do-List`），與本沙盒 **獨立**。本倉庫 **不包含** 你的個人 `library.db`（作品庫只存在本機）。
-
----
-
-## 目錄
-
-1. [功能概覽](#功能概覽)
-2. [技術棧](#技術棧)
-3. [快速部署 Flutter](#快速部署-flutter) ← **新手從這裡開始**
-4. [部署前要安裝什麼](#部署前要安裝什麼)
-5. [一鍵開始：git clone](#一鍵開始git-clone)
-6. [日常使用](#日常使用)
-7. [儲存模式說明](#儲存模式說明)
-8. [專案結構](#專案結構)
-9. [測試](#測試)
-10. [常見問題](#常見問題)
-11. [授權與隱私](#授權與隱私)
+> If a formal product lives in another repo (e.g. `aime-to-do-List`), it is **independent** of this sandbox. This repository **does not** ship your personal `library.db` (library data stays on your machine only).
 
 ---
 
-## 功能概覽
+## Contents
 
-- **作品庫**：海報牆 / **書櫃**（書脊立排、封面立體磚）、多選、排序、資料夾
-- **主頁**：Cover Flow 主視覺、接下來清單、日目標、抽海報（純趣味）
-- **進度**：+1、限期與提醒、釘選（正在追 / 優先追）
-- **搜尋加入**：Bangumi（主）+ AniList（次）；可手動建檔
-- **主題**：6 套（紙 / 夜 / 墨 / 櫻 / 森 / 砂），跟系統或手動
-- **趣味模式**（可關）：+1 打擊感／COMBO、主頁粒子等
-- **備份**：JSON 匯出／匯入（設定內）
-
----
-
-## 技術棧
-
-| 層級 | 技術 |
-|------|------|
-| 客戶端 | **Flutter 3.x**（Dart），**Web 優先**；repo 含 Android／iOS 工程，桌面 native 未建 |
-| 狀態 | **Riverpod**（`Notifier` / codegen） |
-| 路由 | **go_router** |
-| 本機庫（建議） | **SQLite**（`proxy_server.py` + `data/library.db`） |
-| 後備庫 | **Hive**（瀏覽器 IndexedDB；無 proxy 時） |
-| 設定／目標 | `GoalSettingsStore`（Hive 或 server settings bundle） |
-| 外部 API | **Bangumi** REST、**AniList** GraphQL |
-| UI | 自訂主題 facade（`AppColors` + 6 packs）、fl_chart、confetti、google_fonts |
-| 模型／序列化 | freezed、json_serializable |
-| 本機伺服 | **Python 3** 標準庫 HTTP server + SQLite（海報 CORS proxy + REST API） |
-| 可選雲端殼 | Supabase／Firebase 套件有引用，**items 不寫雲**；需 env 才啟用 |
-
-**不要**用純 `python -m http.server` 當正式本機服——缺 API 與 Bangumi 圖 proxy，海報易 CORS 失敗。
+1. [Features](#features)
+2. [Tech stack](#tech-stack)
+3. [Quick Flutter deploy](#quick-flutter-deploy) ← **start here**
+4. [Prerequisites checklist](#prerequisites-checklist)
+5. [Clone & run](#clone--run)
+6. [Day-to-day use](#day-to-day-use)
+7. [Storage modes](#storage-modes)
+8. [Project layout](#project-layout)
+9. [Tests](#tests)
+10. [FAQ](#faq)
+11. [License & privacy](#license--privacy)
 
 ---
 
-## 快速部署 Flutter
+## Features
 
-分兩步：**① 裝好 Flutter（一次）** → **② clone 並跑起本 App**。
+- **Library:** poster wall / **bookshelf** (spine-upright or face-forward “book bricks”), multi-select, sort, folders  
+- **Home:** Cover Flow hero, “Up next” strip, daily goals, poster gacha (fun only)  
+- **Progress:** +1, deadlines & reminders, pin tiers (watching / priority)  
+- **Add media:** Bangumi (primary) + AniList (secondary); manual entry always available  
+- **Themes:** 6 packs (Paper / Night / Ink / Sakura / Mori / Dune), system or manual  
+- **Fun mode** (toggleable): +1 hit FX / COMBO, home particles, etc.  
+- **Backup:** JSON export / import (in Settings)
 
-### ① 最快裝好 Flutter
+---
+
+## Tech stack
+
+| Layer | Technology |
+|-------|------------|
+| Client | **Flutter 3.x** (Dart), **Web-first**; Android/iOS folders exist; desktop native targets not scaffolded |
+| State | **Riverpod** (`Notifier` / codegen) |
+| Routing | **go_router** |
+| Library (preferred) | **SQLite** via `proxy_server.py` + `data/library.db` |
+| Fallback store | **Hive** (browser IndexedDB when proxy probe fails) |
+| Settings / goals | `GoalSettingsStore` (Hive or server settings bundle) |
+| External APIs | **Bangumi** REST, **AniList** GraphQL |
+| UI | Theme facade (`AppColors` + 6 packs), fl_chart, confetti, google_fonts |
+| Models | freezed, json_serializable |
+| Local server | **Python 3** stdlib HTTP + SQLite (static web + REST API + image CORS proxy) |
+| Optional cloud shell | Supabase / Firebase packages present; **items are not written to cloud** unless you wire env yourself |
+
+**Do not** use bare `python -m http.server` as your “real” local host — you lose the API and Bangumi image proxy (CORS pain).
+
+---
+
+## Quick Flutter deploy
+
+Two steps: **① install Flutter once** → **② clone and run this app**.
+
+### ① Install Flutter quickly
 
 #### Windows
 
-1. 下載 SDK： [Install Flutter on Windows](https://docs.flutter.dev/get-started/install/windows)  
-2. 解壓到例如 `C:\flutter`（路徑**不要有空格**）  
-3. 將 `C:\flutter\bin` 加入系統 **PATH**  
-4. **新開** PowerShell / 終端：
+1. Download the SDK: [Install Flutter on Windows](https://docs.flutter.dev/get-started/install/windows)  
+2. Extract e.g. to `C:\flutter` (**no spaces** in the path)  
+3. Add `C:\flutter\bin` to your system **PATH**  
+4. Open a **new** PowerShell / terminal:
 
 ```powershell
 flutter doctor
 flutter config --enable-web
 ```
 
-按 `flutter doctor` 提示補齊（跑 **Web** 通常需要 **Git**、**Chrome**；不必一定裝 Android Studio）。
+Follow `flutter doctor` (for **Web** you typically need **Git** and **Chrome**; Android Studio is optional).
 
 #### macOS
 
 ```bash
-# 有 Homebrew：
+# With Homebrew:
 brew install --cask flutter
-# 或官方 zip：https://docs.flutter.dev/get-started/install/macos
+# Or official zip: https://docs.flutter.dev/get-started/install/macos
 
 flutter doctor
 flutter config --enable-web
@@ -95,27 +97,27 @@ flutter config --enable-web
 #### Linux
 
 ```bash
-# 官方說明：https://docs.flutter.dev/get-started/install/linux
-# 解壓後把 flutter/bin 加入 PATH，並安裝官方列出的依賴
+# Official guide: https://docs.flutter.dev/get-started/install/linux
+# Extract, add flutter/bin to PATH, install listed system deps
 flutter doctor
 flutter config --enable-web
 ```
 
-#### 確認環境
+#### Verify tools
 
 ```bash
 git --version
-flutter --version          # 建議 Flutter 3.x，與 pubspec SDK 相容
-python3 --version          # Windows 可能是：python --version
+flutter --version          # Flutter 3.x; match pubspec SDK
+python3 --version          # On Windows often: python --version
 ```
 
-同時安裝 **Python 3.10+**（跑本機 SQLite + 靜態檔 + 圖 proxy）：
+Also install **Python 3.10+** (local SQLite + static files + image proxy):
 
-- Windows / 通用：[python.org](https://www.python.org/downloads/)  
-- macOS：`brew install python`（可選）  
-- Linux：發行版套件管理器（`python3`）
+- Windows / general: [python.org](https://www.python.org/downloads/)  
+- macOS: `brew install python` (optional)  
+- Linux: distro package manager (`python3`)
 
-### ② 最快跑起本專案
+### ② Run this project as fast as possible
 
 ```bash
 git clone https://github.com/pxxpkm/acg-todo-sandbox.git
@@ -124,129 +126,127 @@ cd acg-todo-sandbox/acg_todo
 flutter pub get
 flutter build web --release
 python proxy_server.py
-# 或：python3 proxy_server.py --port 8090
+# or: python3 proxy_server.py --port 8090
 ```
 
-瀏覽器開啟（**同一埠**）：
+Open in a browser (**same port**):
 
-| 命令 | 網址 |
-|------|------|
-| 預設 `python proxy_server.py` | http://127.0.0.1:8080 |
+| Command | URL |
+|---------|-----|
+| Default `python proxy_server.py` | http://127.0.0.1:8080 |
 | `python proxy_server.py --port 8090` | http://127.0.0.1:8090 |
 
-健康檢查：http://127.0.0.1:8080/api/health（埠號跟你啟動時一致）  
-應回 JSON：`ok: true`、本機 `dbPath`、作品數量等。
+Health check: http://127.0.0.1:8080/api/health (match your port)  
+Expect JSON: `ok: true`, local `dbPath`, item counts, etc.
 
-**一句流程：**
+**One-liner mental model:**
 
 ```text
-裝 Flutter + Python → clone → flutter pub get → flutter build web → python proxy_server.py → 開 127.0.0.1:埠
+Install Flutter + Python → clone → flutter pub get → flutter build web → python proxy_server.py → open 127.0.0.1:<port>
 ```
 
-### 改完碼之後
+### After code changes
 
 ```bash
 cd acg-todo-sandbox/acg_todo
 flutter build web --release
-# 重啟 proxy，或 App 內：設定 → 強制重新載入（清 Service Worker 舊 JS）
+# Restart proxy, or in-app: Settings → hard reload (clears Service Worker / old JS)
 ```
 
-### 快速部署常見坑
+### Quick-deploy pitfalls
 
-| 問題 | 處理 |
-|------|------|
-| `flutter` 不是命令 | PATH 未生效 → 重開終端；確認 `flutter/bin` 已加入 PATH |
-| 海報 CORS／空白庫 | 必須用 **proxy_server**；勿裸 `python -m http.server`；勿用隨機埠 `flutter run` 當正式庫 |
-| 第一次 `build web` 很慢 | 正常；之後會快很多 |
-| 只想最快看 UI、不在乎庫 | `flutter run -d chrome`（常落到 Hive，清站可能掉資料） |
-| Windows 第二次起動 | 已 build 過可雙擊 `start_acg_todo.bat`（**:8090**）；`stop_acg_todo.bat` 停 server |
+| Issue | Fix |
+|-------|-----|
+| `flutter` not found | PATH not active → new terminal; ensure `flutter/bin` is on PATH |
+| Broken posters / CORS / empty lib | Always use **proxy_server**; not bare `http.server`; not random-port `flutter run` as the real library |
+| First `build web` is slow | Normal; later builds are faster |
+| UI-only smoke test | `flutter run -d chrome` (often Hive; clearing site data can wipe the library) |
+| Windows second launch | After a prior build, double-click `start_acg_todo.bat` (**:8090**); `stop_acg_todo.bat` stops the server |
 
-### 不需要（只跑 Web 時）
+### Not required (Web-only)
 
-- 不必 Supabase／Firebase 帳號  
-- 不必 Android SDK／Xcode  
-- 不必 Node.js  
+- No Supabase / Firebase account  
+- No Android SDK / Xcode  
+- No Node.js  
 
 ---
 
-## 部署前要安裝什麼
+## Prerequisites checklist
 
-與上一節對應，清單如下：
+### Required
 
-### 必備
-
-| 工具 | 用途 | 下載 |
-|------|------|------|
+| Tool | Role | Download |
+|------|------|----------|
 | **Git** | `git clone` | [git-scm.com](https://git-scm.com/) |
-| **Flutter 3.x**（含 Dart） | 編譯 Web | [flutter.dev 安裝指南](https://docs.flutter.dev/get-started/install) |
+| **Flutter 3.x** (Dart) | Build web | [Flutter install](https://docs.flutter.dev/get-started/install) |
 | **Python 3.10+** | `proxy_server.py` | [python.org](https://www.python.org/downloads/) |
 
-### 建議（開發／除錯）
+### Nice to have
 
-| 工具 | 用途 |
+| Tool | Role |
 |------|------|
-| **Chrome / Edge / Firefox** | 開本機頁面 |
-| **VS Code / Android Studio** | 編輯 Dart（可選） |
-| **GitHub CLI (`gh`)** | 維護者推送用（可選） |
+| **Chrome / Edge / Firefox** | Open the local app |
+| **VS Code / Android Studio** | Edit Dart (optional) |
+| **GitHub CLI (`gh`)** | Maintainers only (optional) |
 
-### 各 OS 備註
+### OS notes
 
-| OS | 備註 |
-|----|------|
-| **Windows** | 命令可能是 `python`；沙盒 bat 預設 **8090** |
-| **macOS** | Homebrew 可裝 git／python；Flutter 跟官方 |
-| **Linux** | 裝齊 Flutter 文件列出的系統依賴 |
+| OS | Notes |
+|----|--------|
+| **Windows** | Command may be `python`; sandbox bat defaults to **8090** |
+| **macOS** | Homebrew for git/python; Flutter per official docs |
+| **Linux** | Install Flutter’s listed system dependencies |
 
 ---
 
-## 一鍵開始：git clone
+## Clone & run
 
-若已裝好 Flutter 與 Python，在**任意目錄**執行：
+If Flutter and Python are already installed:
 
 ```bash
-# 1) 下載源碼
+# 1) Clone
 git clone https://github.com/pxxpkm/acg-todo-sandbox.git
 cd acg-todo-sandbox/acg_todo
 
-# 2) 安裝 Dart 依賴
+# 2) Dart deps
 flutter pub get
 
-# 3) 編譯 Web 前端（產物在 build/web）
+# 3) Build web (output: build/web)
 flutter build web --release
 
-# 4) 啟動本機伺服（靜態檔 + SQLite API + 海報 proxy）
+# 4) Local server (static + SQLite API + image proxy)
 python proxy_server.py
-# 或：python3 proxy_server.py --port 8090
+# or: python3 proxy_server.py --port 8090
 
-# 5) 瀏覽器只開：
+# 5) Browser only:
 #    http://127.0.0.1:8080
-#    或你指定的 --port
+#    or your --port
 ```
 
-### Windows 沙盒一鍵（可選）
+### Windows one-click (optional)
 
-若已 `flutter build web` 過：
+After `flutter build web` at least once:
 
-1. 雙擊 `acg_todo/start_acg_todo.bat` → 預設 **8090** 起 server 並開瀏覽器  
-2. `stop_acg_todo.bat` → 停 server  
+1. Double-click `acg_todo/start_acg_todo.bat` → server on **8090** + open browser  
+2. `stop_acg_todo.bat` → stop server  
 
-首次仍須先完成 `flutter pub get` + `flutter build web`。
+First time still needs `flutter pub get` + `flutter build web`.
 
 ---
 
-## 日常使用
+## Day-to-day use
 
-### 改了 UI / Dart 之後
+### After UI / Dart changes
 
 ```bash
 cd acg-todo-sandbox/acg_todo
 flutter build web --release
-# 重啟 proxy，或保留 server 後在 App：設定 → 強制重新載入
+# Restart proxy, or Settings → hard reload
 ```
 
-Service Worker 可能鎖舊 JS；**強制重新載入**比普通 F5 可靠。
+Service Worker can pin old JS; **hard reload** beats a normal refresh.
 
-### 更新源碼
+### Update source
 
 ```bash
 cd acg-todo-sandbox
@@ -254,58 +254,59 @@ git pull
 cd acg_todo
 flutter pub get
 flutter build web --release
-# 重啟 proxy_server.py
+# Restart proxy_server.py
 ```
 
-### 不建議當「正式庫」的跑法
+### Not recommended as the “real” library
 
 ```bash
-flutter run -d chrome   # 隨機埠 → 常落到 Hive，清站可能掉資料
+flutter run -d chrome   # random port → often Hive; easy to lose data
 ```
 
-需要**磁碟上的 SQLite 庫**時，永遠用 **build web + proxy_server** 同一 origin。
+For an on-disk **SQLite** library, always use **build web + proxy_server** on the same origin.
 
 ---
 
-## 儲存模式說明
+## Storage modes
 
-| 模式 | 何時 | 資料在哪 |
-|------|------|----------|
-| **Server（SQLite）** | 同源 `/api/health` 成功（proxy 開著） | `acg_todo/data/library.db`（**不進 git**） |
-| **Hive** | probe 失敗（無 proxy / 錯埠） | 瀏覽器 IndexedDB；清網站資料會沒 |
+| Mode | When | Where data lives |
+|------|------|------------------|
+| **Server (SQLite)** | Same-origin `/api/health` OK (proxy running) | `acg_todo/data/library.db` (**not in git**) |
+| **Hive** | Probe fails (no proxy / wrong port) | Browser IndexedDB; clearing site data wipes it |
 
-- 倉庫內只有 `data/.gitkeep`，**clone 後庫是空的**，要自己搜尋加入或匯入備份 JSON。  
-- 換電腦 = 另一次 clone；請用 App 內 **匯出備份** 搬作品。
+- Repo only has `data/.gitkeep` — **after clone the DB is empty**; add titles via search or import a backup JSON.  
+- New machine = new clone; use in-app **export backup** to move your library.
 
 ---
 
-## 專案結構
+## Project layout
 
 ```text
 acg-todo-sandbox/
-├── README.md                 # 本文件
-├── AGENTS.md                 # 開發／Agent 約定
-├── HANDOFF.md                # 實驗進度交接（可很細）
+├── README.md                 # English (this file)
+├── README.zh-CN.md           # 中文
+├── AGENTS.md                 # Dev / agent conventions
+├── HANDOFF.md                # Lab session notes
 ├── CHANGELOG.md
-└── acg_todo/                 # Flutter 應用根目錄
+└── acg_todo/                 # Flutter app root
     ├── lib/
     │   ├── main.dart
-    │   ├── core/             # 主題、路由、通知 web stub…
-    │   ├── data/             # repositories、metadata adapters、local store
-    │   ├── domain/           # entities、services
-    │   └── presentation/     # pages、providers、widgets（書櫃、Cover Flow…）
+    │   ├── core/             # theme, router, web notification stubs…
+    │   ├── data/             # repositories, metadata adapters, local store
+    │   ├── domain/           # entities, services
+    │   └── presentation/     # pages, providers, widgets (bookshelf, Cover Flow…)
     ├── server/               # Python SQLite API
-    ├── proxy_server.py       # 靜態 web + API + 圖 proxy
-    ├── data/                 # library.db（本機，gitignore）
+    ├── proxy_server.py       # static web + API + image proxy
+    ├── data/                 # library.db (local, gitignored)
     ├── web/
     ├── test/
-    ├── start_acg_todo.bat    # Windows 沙盒 :8090
+    ├── start_acg_todo.bat    # Windows sandbox :8090
     └── stop_acg_todo.bat
 ```
 
 ---
 
-## 測試
+## Tests
 
 ```bash
 cd acg_todo
@@ -315,50 +316,52 @@ flutter analyze
 
 ---
 
-## 常見問題
+## FAQ
 
-**Q: 海報裂圖／CORS？**  
-A: 必須經 `proxy_server.py` 開 App，勿用裸靜態 server。
+**Q: Broken posters / CORS?**  
+A: Always open the app via `proxy_server.py`, not a bare static server.
 
-**Q: 作品全沒了？**  
-A: 可能開錯埠、或落了 Hive 又清了站。確認 `/api/health` 的 `dbPath` 是否預期檔案。
+**Q: Library disappeared?**  
+A: Wrong port, or Hive mode then site data cleared. Check `/api/health` → `dbPath`.
 
-**Q: 能裝成 Mac／Linux 桌面 App？**  
-A: 目前 **Web 優先**；repo **沒有** `macos/`、`linux/` 原生 target。Mac／Linux 上請用瀏覽器跑上述流程。Android／iOS 目錄存在，需本機 SDK 另 build，非預設交付路徑。
+**Q: Native Mac / Linux desktop app?**  
+A: **Web-first** today; no `macos/` or `linux/` targets. On Mac/Linux use a browser with the flow above. Android/iOS folders exist but need local SDKs; not the default path.
 
-**Q: 和正式版關係？**  
-A: 本 repo 是 **公開實驗沙盒**；功能與 UI 可能比正式超前或更花，不保證合併回正式產品。
+**Q: Relation to “production”?**  
+A: This is a **public lab sandbox**. Features may lead or diverge from any formal product; no merge guarantee.
 
-**Q: 埠被佔？**  
+**Q: Port in use?**  
 ```bash
 python proxy_server.py --port 8090
 ```
 
 ---
 
-## 授權與隱私
+## License & privacy
 
-- 源碼以本倉庫為準；使用第三方 API（Bangumi／AniList）請遵守其服務條款與頻率限制。  
-- **不要**把含個人 token 的 `.env`、`library.db`、token 檔 commit 上去。  
-- Git 歷史中的 commit 作者資訊以各 commit 為準。
+- Source as in this repo; respect Bangumi / AniList terms and rate limits.  
+- **Do not** commit `.env`, `library.db`, or token credential files.  
+- Commit author metadata is whatever appears in git history.
 
 ---
 
-## 快速指令卡片
+## Quick command card
 
 ```bash
-# 首次：裝好 Flutter 後（見「快速部署 Flutter」）
+# First time (after Flutter is installed — see Quick Flutter deploy)
 git clone https://github.com/pxxpkm/acg-todo-sandbox.git
 cd acg-todo-sandbox/acg_todo
 flutter pub get && flutter build web --release
-python proxy_server.py          # 或 python3 / --port 8090
-# 瀏覽器 → http://127.0.0.1:8080
+python proxy_server.py          # or python3 / --port 8090
+# Browser → http://127.0.0.1:8080
 ```
 
 ```bash
-# 僅裝 Flutter SDK（各 OS 通則）
+# Flutter SDK only (any OS)
 flutter doctor
 flutter config --enable-web
 ```
 
-祝玩得開心。Issue／PR 歡迎（實驗項目，回覆節奏不保證）。
+Have fun. Issues / PRs welcome (lab project — response time not guaranteed).
+
+**中文說明 → [README.zh-CN.md](README.zh-CN.md)**
