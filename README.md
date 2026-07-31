@@ -17,14 +17,15 @@
 
 1. [功能概覽](#功能概覽)
 2. [技術棧](#技術棧)
-3. [部署前要安裝什麼](#部署前要安裝什麼)
-4. [一鍵開始：git clone](#一鍵開始git-clone)
-5. [日常使用](#日常使用)
-6. [儲存模式說明](#儲存模式說明)
-7. [專案結構](#專案結構)
-8. [測試](#測試)
-9. [常見問題](#常見問題)
-10. [授權與隱私](#授權與隱私)
+3. [快速部署 Flutter](#快速部署-flutter) ← **新手從這裡開始**
+4. [部署前要安裝什麼](#部署前要安裝什麼)
+5. [一鍵開始：git clone](#一鍵開始git-clone)
+6. [日常使用](#日常使用)
+7. [儲存模式說明](#儲存模式說明)
+8. [專案結構](#專案結構)
+9. [測試](#測試)
+10. [常見問題](#常見問題)
+11. [授權與隱私](#授權與隱私)
 
 ---
 
@@ -60,58 +61,147 @@
 
 ---
 
+## 快速部署 Flutter
+
+分兩步：**① 裝好 Flutter（一次）** → **② clone 並跑起本 App**。
+
+### ① 最快裝好 Flutter
+
+#### Windows
+
+1. 下載 SDK： [Install Flutter on Windows](https://docs.flutter.dev/get-started/install/windows)  
+2. 解壓到例如 `C:\flutter`（路徑**不要有空格**）  
+3. 將 `C:\flutter\bin` 加入系統 **PATH**  
+4. **新開** PowerShell / 終端：
+
+```powershell
+flutter doctor
+flutter config --enable-web
+```
+
+按 `flutter doctor` 提示補齊（跑 **Web** 通常需要 **Git**、**Chrome**；不必一定裝 Android Studio）。
+
+#### macOS
+
+```bash
+# 有 Homebrew：
+brew install --cask flutter
+# 或官方 zip：https://docs.flutter.dev/get-started/install/macos
+
+flutter doctor
+flutter config --enable-web
+```
+
+#### Linux
+
+```bash
+# 官方說明：https://docs.flutter.dev/get-started/install/linux
+# 解壓後把 flutter/bin 加入 PATH，並安裝官方列出的依賴
+flutter doctor
+flutter config --enable-web
+```
+
+#### 確認環境
+
+```bash
+git --version
+flutter --version          # 建議 Flutter 3.x，與 pubspec SDK 相容
+python3 --version          # Windows 可能是：python --version
+```
+
+同時安裝 **Python 3.10+**（跑本機 SQLite + 靜態檔 + 圖 proxy）：
+
+- Windows / 通用：[python.org](https://www.python.org/downloads/)  
+- macOS：`brew install python`（可選）  
+- Linux：發行版套件管理器（`python3`）
+
+### ② 最快跑起本專案
+
+```bash
+git clone https://github.com/pxxpkm/acg-todo-sandbox.git
+cd acg-todo-sandbox/acg_todo
+
+flutter pub get
+flutter build web --release
+python proxy_server.py
+# 或：python3 proxy_server.py --port 8090
+```
+
+瀏覽器開啟（**同一埠**）：
+
+| 命令 | 網址 |
+|------|------|
+| 預設 `python proxy_server.py` | http://127.0.0.1:8080 |
+| `python proxy_server.py --port 8090` | http://127.0.0.1:8090 |
+
+健康檢查：http://127.0.0.1:8080/api/health（埠號跟你啟動時一致）  
+應回 JSON：`ok: true`、本機 `dbPath`、作品數量等。
+
+**一句流程：**
+
+```text
+裝 Flutter + Python → clone → flutter pub get → flutter build web → python proxy_server.py → 開 127.0.0.1:埠
+```
+
+### 改完碼之後
+
+```bash
+cd acg-todo-sandbox/acg_todo
+flutter build web --release
+# 重啟 proxy，或 App 內：設定 → 強制重新載入（清 Service Worker 舊 JS）
+```
+
+### 快速部署常見坑
+
+| 問題 | 處理 |
+|------|------|
+| `flutter` 不是命令 | PATH 未生效 → 重開終端；確認 `flutter/bin` 已加入 PATH |
+| 海報 CORS／空白庫 | 必須用 **proxy_server**；勿裸 `python -m http.server`；勿用隨機埠 `flutter run` 當正式庫 |
+| 第一次 `build web` 很慢 | 正常；之後會快很多 |
+| 只想最快看 UI、不在乎庫 | `flutter run -d chrome`（常落到 Hive，清站可能掉資料） |
+| Windows 第二次起動 | 已 build 過可雙擊 `start_acg_todo.bat`（**:8090**）；`stop_acg_todo.bat` 停 server |
+
+### 不需要（只跑 Web 時）
+
+- 不必 Supabase／Firebase 帳號  
+- 不必 Android SDK／Xcode  
+- 不必 Node.js  
+
+---
+
 ## 部署前要安裝什麼
+
+與上一節對應，清單如下：
 
 ### 必備
 
 | 工具 | 用途 | 下載 |
 |------|------|------|
 | **Git** | `git clone` | [git-scm.com](https://git-scm.com/) |
-| **Flutter 3.x**（含 Dart） | 編譯 Web | [flutter.dev/docs/get-started](https://docs.flutter.dev/get-started/install) |
-| **Python 3.10+** | 跑 `proxy_server.py`（SQLite + 靜態檔 + 圖 proxy） | [python.org](https://www.python.org/downloads/) |
-
-安裝後請確認：
-
-```bash
-git --version
-flutter --version    # 建議 3.22+ / 與 pubspec SDK 相容
-python3 --version    # Windows 可能是 python
-```
-
-Flutter 首次使用：
-
-```bash
-flutter doctor
-flutter config --enable-web
-```
+| **Flutter 3.x**（含 Dart） | 編譯 Web | [flutter.dev 安裝指南](https://docs.flutter.dev/get-started/install) |
+| **Python 3.10+** | `proxy_server.py` | [python.org](https://www.python.org/downloads/) |
 
 ### 建議（開發／除錯）
 
 | 工具 | 用途 |
 |------|------|
-| **Chrome / Edge / Firefox** | 開 `http://127.0.0.1:…` |
+| **Chrome / Edge / Firefox** | 開本機頁面 |
 | **VS Code / Android Studio** | 編輯 Dart（可選） |
-| **GitHub CLI (`gh`)** | 僅維護者推送用（可選） |
-
-### 不需要
-
-- 不必先有 Supabase／Firebase 帳號（本機 SQLite 路徑可不開雲）
-- 不必 Android SDK／Xcode（只跑 Web 時）
-- 不必 Node.js（proxy 是純 Python）
+| **GitHub CLI (`gh`)** | 維護者推送用（可選） |
 
 ### 各 OS 備註
 
 | OS | 備註 |
 |----|------|
-| **Windows** | `python` / `py`；沙盒可用 `acg_todo/start_acg_todo.bat`（**:8090**） |
-| **macOS** | 建議 Homebrew 裝 `git`、`python`；Flutter 跟官方文件 |
-| **Linux** | 裝 Flutter 依賴（clang、cmake 等見官方 Linux 頁） |
+| **Windows** | 命令可能是 `python`；沙盒 bat 預設 **8090** |
+| **macOS** | Homebrew 可裝 git／python；Flutter 跟官方 |
+| **Linux** | 裝齊 Flutter 文件列出的系統依賴 |
 
 ---
 
 ## 一鍵開始：git clone
 
-在**任意目錄**（Windows / macOS / Linux 皆可）：
+若已裝好 Flutter 與 Python，在**任意目錄**執行：
 
 ```bash
 # 1) 下載源碼
@@ -125,22 +215,13 @@ flutter pub get
 flutter build web --release
 
 # 4) 啟動本機伺服（靜態檔 + SQLite API + 海報 proxy）
-#    預設埠 8080；若與其他服務衝突可改 --port
 python proxy_server.py
 # 或：python3 proxy_server.py --port 8090
 
-# 5) 瀏覽器只開（不要用隨機 flutter run port 當正式庫）：
+# 5) 瀏覽器只開：
 #    http://127.0.0.1:8080
 #    或你指定的 --port
 ```
-
-健康檢查：
-
-```text
-http://127.0.0.1:8080/api/health
-```
-
-應回 JSON：`ok: true`、本機 `dbPath`、作品數量等。
 
 ### Windows 沙盒一鍵（可選）
 
@@ -149,7 +230,7 @@ http://127.0.0.1:8080/api/health
 1. 雙擊 `acg_todo/start_acg_todo.bat` → 預設 **8090** 起 server 並開瀏覽器  
 2. `stop_acg_todo.bat` → 停 server  
 
-首次仍須先完成上面的 `flutter pub get` + `flutter build web`。
+首次仍須先完成 `flutter pub get` + `flutter build web`。
 
 ---
 
@@ -266,11 +347,18 @@ python proxy_server.py --port 8090
 ## 快速指令卡片
 
 ```bash
+# 首次：裝好 Flutter 後（見「快速部署 Flutter」）
 git clone https://github.com/pxxpkm/acg-todo-sandbox.git
 cd acg-todo-sandbox/acg_todo
 flutter pub get && flutter build web --release
 python proxy_server.py          # 或 python3 / --port 8090
 # 瀏覽器 → http://127.0.0.1:8080
+```
+
+```bash
+# 僅裝 Flutter SDK（各 OS 通則）
+flutter doctor
+flutter config --enable-web
 ```
 
 祝玩得開心。Issue／PR 歡迎（實驗項目，回覆節奏不保證）。
