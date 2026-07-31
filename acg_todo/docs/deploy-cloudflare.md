@@ -77,7 +77,8 @@ Flutter on CI is fragile; many people **build locally** and only use Wrangler up
 - [ ] Deep link `/library` refresh works (SPA `_redirects`)  
 - [ ] Posters load (via `/proxy`)  
 - [ ] Settings → export backup  
-- [ ] `robots.txt` is `Disallow: /`  
+- [ ] `robots.txt` allows crawl + `Sitemap: https://acgtodo.com/sitemap.xml`  
+- [ ] `index.html` has `index, follow` (not `noindex`) if you want Google  
 
 ## 6. Local disk library still works
 
@@ -94,7 +95,7 @@ Same-origin `/proxy` and `/api/*` on 8080; Flutter uses `Uri.base.origin` for po
 - Proxy **only** allows `*.bgm.tv` — do not widen without review  
 - Do not upload `data/library.db` or tokens to git/Pages  
 - Public URL + Hive = personal data in that browser; export often  
-- Prefer not listing the site on search engines (`noindex` + robots)  
+- Public SEO: allow `robots.txt` + Search Console sitemap if you want Google  
 - Never expose home `proxy_server.py` to the internet without auth  
 
 ## 8. Troubleshooting

@@ -1,3 +1,5 @@
-# Private / personal tool — do not index
+# Public site — allow indexing of the app shell
 User-agent: *
-Disallow: /
+Allow: /
+
+Sitemap: https://acgtodo.com/sitemap.xml
