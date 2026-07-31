@@ -401,6 +401,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dataSourcesValue => 'AniList / Bangumi';
 
   @override
+  String get openSource => '開源專案';
+
+  @override
+  String get openSourceHint => 'GitHub · Apache-2.0 · pxxpkm/acg-todo-sandbox';
+
+  @override
+  String get openSourceLinkLabel => '在 GitHub 查看';
+
+  @override
   String get version => '版本';
 
   @override

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import 'package:acg_todo/core/constants.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/l10n/app_localizations.dart';
@@ -250,6 +252,27 @@ class _ShellDrawer extends StatelessWidget {
                 ),
                 onTap: () => onSelect(i),
               ),
+            const Spacer(),
+            Divider(height: 1, color: AppColors.borderSubtle),
+            ListTile(
+              leading: Icon(Icons.code_outlined, color: AppColors.inkSecondary),
+              title: Text(
+                l10n.openSourceLinkLabel,
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.inkSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(
+                'github.com/pxxpkm/acg-todo-sandbox',
+                style: AppTypography.micro.copyWith(color: AppColors.inkMuted),
+              ),
+              onTap: () async {
+                final uri = Uri.parse(kGithubRepoUrl);
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              },
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),

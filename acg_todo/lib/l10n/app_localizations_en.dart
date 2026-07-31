@@ -414,6 +414,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dataSourcesValue => 'AniList / Bangumi';
 
   @override
+  String get openSource => 'Open source';
+
+  @override
+  String get openSourceHint => 'GitHub · Apache-2.0 · pxxpkm/acg-todo-sandbox';
+
+  @override
+  String get openSourceLinkLabel => 'View on GitHub';
+
+  @override
   String get version => 'Version';
 
   @override

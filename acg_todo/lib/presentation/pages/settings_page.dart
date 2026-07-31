@@ -1,14 +1,17 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-import 'package:flutter/foundation.dart';
-
+import 'package:acg_todo/core/constants.dart';
 import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/notifications/web_browser_notification.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_palette.dart';
 import 'package:acg_todo/core/theme/app_scaffold.dart';
+import 'package:acg_todo/core/utils/web_hard_reload.dart';
+import 'package:acg_todo/data/local/hive_cache.dart';
 import 'package:acg_todo/data/local/library_backend_info.dart';
 import 'package:acg_todo/domain/services/reminder_types.dart';
 import 'package:acg_todo/l10n/app_localizations.dart';
@@ -19,11 +22,9 @@ import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/providers/theme_provider.dart';
-import 'package:acg_todo/core/utils/web_hard_reload.dart';
 import 'package:acg_todo/presentation/widgets/backup_import_sheet.dart';
 import 'package:acg_todo/presentation/widgets/hive_to_server_migrate_sheet.dart';
 import 'package:acg_todo/presentation/widgets/storage_mode_banner.dart';
-import 'package:acg_todo/data/local/hive_cache.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -439,8 +440,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   ),
                   const SizedBox(height: 8),
                   _SettingTile(
+                    title: l10n.openSource,
+                    subtitle: l10n.openSourceHint,
+                    icon: Icons.code_outlined,
+                    onTap: () async {
+                      final uri = Uri.parse(kGithubRepoUrl);
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _SettingTile(
                     title: l10n.version,
-                    subtitle: '1.0.0',
+                    subtitle: '1.1.0+2',
                     icon: Icons.info_outlined,
                     onTap: () {},
                   ),

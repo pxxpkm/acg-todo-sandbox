@@ -836,6 +836,24 @@ abstract class AppLocalizations {
   /// **'AniList / Bangumi'**
   String get dataSourcesValue;
 
+  /// No description provided for @openSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Open source'**
+  String get openSource;
+
+  /// No description provided for @openSourceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub · Apache-2.0 · pxxpkm/acg-todo-sandbox'**
+  String get openSourceHint;
+
+  /// No description provided for @openSourceLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'View on GitHub'**
+  String get openSourceLinkLabel;
+
   /// No description provided for @version.
   ///
   /// In en, this message translates to:
