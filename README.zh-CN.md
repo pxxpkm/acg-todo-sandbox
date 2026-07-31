@@ -7,7 +7,7 @@
 
 | | |
 |--|--|
-| **線上網站** | **[https://acgtodo.com](https://acgtodo.com)** · [www](https://www.acgtodo.com) · [pages.dev](https://acg-todo.pages.dev) |
+| **線上網站** | **[https://acgtodo.com](https://acgtodo.com)** · [www](https://www.acgtodo.com) |
 | **版本** | v1.1.0+2（見 `acg_todo/pubspec.yaml`、`CHANGELOG.md`） |
 | **GitHub** | [pxxpkm/acg-todo-sandbox](https://github.com/pxxpkm/acg-todo-sandbox) |
 | **定位** | **Lab / 實驗版** — 可大膽試 UI；**不是**正式產品線的唯一真相源 |

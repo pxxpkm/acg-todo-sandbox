@@ -7,7 +7,7 @@ Search Bangumi & AniList, track progress and deadlines, pins & folders, multi-th
 
 | | |
 |--|--|
-| **Live site** | **[https://acgtodo.com](https://acgtodo.com)** · [www](https://www.acgtodo.com) · [pages.dev](https://acg-todo.pages.dev) |
+| **Live site** | **[https://acgtodo.com](https://acgtodo.com)** · [www](https://www.acgtodo.com) |
 | **Version** | v1.1.0+2 (see `acg_todo/pubspec.yaml`, `CHANGELOG.md`) |
 | **GitHub** | [pxxpkm/acg-todo-sandbox](https://github.com/pxxpkm/acg-todo-sandbox) |
 | **Role** | **Lab / experimental** — UI experiments welcome; **not** the sole production source of truth |
