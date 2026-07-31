@@ -30,13 +30,23 @@ Item _i({
 void main() {
   const sorter = ItemSortService();
 
-  test('sort watching then priority then rest', () {
+  test('manual mode is pure sortOrder (pins do not float)', () {
     final list = sorter.sort([
       _i(id: 'u', sortOrder: 0),
-      _i(id: 'pr', tier: PinTier.priority, pinOrder: 0),
-      _i(id: 'w1', tier: PinTier.watching, pinOrder: 1),
-      _i(id: 'w0', tier: PinTier.watching, pinOrder: 0),
+      _i(id: 'pr', tier: PinTier.priority, pinOrder: 0, sortOrder: 2),
+      _i(id: 'w1', tier: PinTier.watching, pinOrder: 1, sortOrder: 1),
+      _i(id: 'w0', tier: PinTier.watching, pinOrder: 0, sortOrder: 3),
     ], HomeSortMode.manual);
+    expect(list.map((e) => e.id), ['u', 'w1', 'pr', 'w0']);
+  });
+
+  test('non-manual modes still float watching then priority then rest', () {
+    final list = sorter.sort([
+      _i(id: 'u', sortOrder: 0),
+      _i(id: 'pr', tier: PinTier.priority, pinOrder: 0, sortOrder: 1),
+      _i(id: 'w1', tier: PinTier.watching, pinOrder: 1, sortOrder: 2),
+      _i(id: 'w0', tier: PinTier.watching, pinOrder: 0, sortOrder: 3),
+    ], HomeSortMode.title);
     expect(list.map((e) => e.id), ['w0', 'w1', 'pr', 'u']);
   });
 

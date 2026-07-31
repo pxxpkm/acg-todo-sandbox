@@ -5,12 +5,12 @@ import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/play_combo_provider.dart';
+import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/motion/progress_hit_fx.dart';
 
-/// Shared +1 path: mutate progress, register combo, play hit FX.
+/// Shared +1 path: mutate progress, optional fun juice.
 ///
-/// Always leaves a short SnackBar when overlay cannot run (reduce-motion /
-/// missing Overlay), so the user still gets feedback.
+/// When fun mode is off / reduce-motion / no Overlay → short SnackBar only.
 Future<void> incrementWithJuice(
   BuildContext context,
   WidgetRef ref,
@@ -26,9 +26,21 @@ Future<void> incrementWithJuice(
   final progressLabel = updated != null
       ? '${updated.currentUnits}/${updated.totalUnits ?? '?'} ${updated.unitLabel}'
       : '+1';
-  final combo = ref.read(playComboProvider.notifier).registerHit();
+  final fun = ref.read(goalSettingsStoreProvider).funMode;
   final color = AppColors.getTypeColor(item.type);
 
+  if (!fun) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${item.title} → $progressLabel'),
+        duration: const Duration(milliseconds: 900),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    return;
+  }
+
+  final combo = ref.read(playComboProvider.notifier).registerHit();
   final shown = showProgressHitFx(
     context,
     label: '+1',
@@ -56,9 +68,21 @@ void playProgressJuice(
   required Item item,
   required String progressLabel,
 }) {
-  final combo = ref.read(playComboProvider.notifier).registerHit();
+  final fun = ref.read(goalSettingsStoreProvider).funMode;
   final color = AppColors.getTypeColor(item.type);
 
+  if (!fun) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(progressLabel),
+        duration: const Duration(milliseconds: 900),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+    return;
+  }
+
+  final combo = ref.read(playComboProvider.notifier).registerHit();
   final shown = showProgressHitFx(
     context,
     label: '+1',

@@ -33,6 +33,9 @@ class ItemSortService {
   const ItemSortService();
 
   /// [ascending] reverses non-manual mode comparison (pin tiers stay fixed).
+  ///
+  /// **Manual** is pure [Item.sortOrder] (library / shelf drag must stick).
+  /// Other modes still float watching → priority → rest, then mode key.
   List<Item> sort(
     List<Item> input,
     HomeSortMode mode, {
@@ -51,6 +54,10 @@ class ItemSortService {
           HomeSortMode.progress => _progress(a, b),
         };
     list.sort((a, b) {
+      // Manual = free order from sortOrder (shelf/wall drag, pin board separate).
+      if (mode == HomeSortMode.manual) {
+        return _manual(a, b);
+      }
       // watching → priority → none; within tier by pinOrder.
       final tr = a.pinTier.sortRank.compareTo(b.pinTier.sortRank);
       if (tr != 0) return tr;

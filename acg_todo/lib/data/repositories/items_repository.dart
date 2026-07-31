@@ -256,20 +256,25 @@ class ItemsRepository {
   }
 
   /// Persist new order; [orderedIds] is full list front-to-back (sortOrder 0..n-1).
+  /// Batched write so UI refresh sees a consistent order.
   Future<void> reorder(List<String> orderedIds) async {
+    final updated = <Item>[];
     for (var i = 0; i < orderedIds.length; i++) {
       final item = _store.getItem(orderedIds[i]);
       if (item == null) continue;
       if (item.sortOrder == i) continue;
-      await _store.putItem(item.copyWith(sortOrder: i));
+      updated.add(item.copyWith(sortOrder: i));
     }
-    Logger().d('Reordered ${orderedIds.length} items');
+    if (updated.isNotEmpty) {
+      await _store.putItems(updated);
+    }
+    Logger().d('Reordered ${orderedIds.length} items (${updated.length} writes)');
   }
 
   /// Rebuild full sortOrder: [visibleOrderedIds] first (new relative order),
-  /// then remaining items keep previous relative order.
+  /// then remaining items keep previous relative order (by current sortOrder).
   Future<void> reorderVisible(List<String> visibleOrderedIds) async {
-    final all = _store.getAllItems();
+    final all = _store.getAllItems(); // already sortOrder-asc
     final visibleSet = visibleOrderedIds.toSet();
     final rest = all
         .where((i) => !visibleSet.contains(i.id))

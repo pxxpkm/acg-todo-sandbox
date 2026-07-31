@@ -27,8 +27,14 @@ class GoalSettingsStore {
   /// Library view mode: shelf (default) | wall
   static const _libraryViewKey = 'library_view_mode';
 
+  /// Shelf style when view is shelf: spine (default) | face
+  static const _libraryShelfStyleKey = 'library_shelf_style';
+
   /// Fun ambient particles on home hero (default on).
   static const _funParticlesKey = 'fun_particles';
+
+  /// Master «趣味模式»: COMBO / hit FX / particles (default on in sandbox lab).
+  static const _funModeKey = 'fun_mode';
   static const _lastBackupAtKey = 'last_backup_at';
 
   /// Theme selection: system | manual (+ current pack id)
@@ -105,7 +111,9 @@ class GoalSettingsStore {
       _putLocal(_homeHeroItemIdKey, u['home_hero_item_id']);
       _putLocal(_posterFitKey, u['poster_image_fit']);
       _putLocal(_libraryViewKey, u['library_view_mode']);
+      _putLocal(_libraryShelfStyleKey, u['library_shelf_style']);
       _putLocal(_funParticlesKey, u['fun_particles']);
+      _putLocal(_funModeKey, u['fun_mode']);
       _putLocal(_lastBackupAtKey, u['last_backup_at']);
       _putLocal(_themeModeKey, u['theme_mode']);
       _putLocal(_themePackKey, u['theme_pack']);
@@ -310,7 +318,20 @@ class GoalSettingsStore {
     await _kv.put(_libraryViewKey, mode);
   }
 
+  /// When [libraryViewMode] is shelf: `spine` (upright, default) | `face` (cover brick).
+  String get libraryShelfStyle {
+    final v = _kv.get(_libraryShelfStyleKey) as String?;
+    if (v == 'face') return 'face';
+    return 'spine';
+  }
+
+  Future<void> setLibraryShelfStyle(String style) async {
+    if (style != 'spine' && style != 'face') return;
+    await _kv.put(_libraryShelfStyleKey, style);
+  }
+
   /// Ambient fun particles on Home Hero (default **true**).
+  /// Only shown when [funMode] is also on.
   bool get funParticles {
     final v = _kv.get(_funParticlesKey);
     if (v is bool) return v;
@@ -319,6 +340,18 @@ class GoalSettingsStore {
 
   Future<void> setFunParticles(bool on) async {
     await _kv.put(_funParticlesKey, on);
+  }
+
+  /// Master fun / game-juice switch (default **true**).
+  /// Off → snackbar-only +1, no COMBO, no hero particles.
+  bool get funMode {
+    final v = _kv.get(_funModeKey);
+    if (v is bool) return v;
+    return true;
+  }
+
+  Future<void> setFunMode(bool on) async {
+    await _kv.put(_funModeKey, on);
   }
 
   /// Theme mode: `system` (default) | `manual` (一撳即用).
@@ -580,7 +613,9 @@ class GoalSettingsStore {
         'home_hero_item_id': homeHeroItemId ?? '',
         'poster_image_fit': posterImageFit,
         'library_view_mode': libraryViewMode,
+        'library_shelf_style': libraryShelfStyle,
         'fun_particles': funParticles,
+        'fun_mode': funMode,
         'last_backup_at': lastBackupAtIso ?? '',
         'theme_mode': themeMode,
         'theme_pack': themePackId,
@@ -675,8 +710,13 @@ class GoalSettingsStore {
       if (fit is String) await setPosterImageFit(fit);
       final viewMode = u['library_view_mode'];
       if (viewMode is String) await setLibraryViewMode(viewMode);
+      final shelfStyle = u['library_shelf_style'];
+      if (shelfStyle is String) await setLibraryShelfStyle(shelfStyle);
       if (u['fun_particles'] is bool) {
         await setFunParticles(u['fun_particles'] as bool);
+      }
+      if (u['fun_mode'] is bool) {
+        await setFunMode(u['fun_mode'] as bool);
       }
       final themeModeStr = u['theme_mode'];
       if (themeModeStr is String) await setThemeMode(themeModeStr);

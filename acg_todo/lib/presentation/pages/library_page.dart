@@ -25,6 +25,7 @@ import 'package:acg_todo/presentation/widgets/edit_total_units_dialog.dart';
 import 'package:acg_todo/presentation/widgets/folder_chip_bar.dart';
 import 'package:acg_todo/presentation/widgets/folder_tile.dart';
 import 'package:acg_todo/presentation/widgets/bookshelf/library_bookshelf.dart';
+import 'package:acg_todo/presentation/widgets/bookshelf/shelf_math.dart';
 import 'package:acg_todo/presentation/widgets/item_editor_sheet.dart';
 import 'package:acg_todo/presentation/widgets/motion/fade_slide_in.dart';
 import 'package:acg_todo/presentation/widgets/move_to_folder_sheet.dart';
@@ -257,6 +258,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     int newIndex,
     List<Item> filtered,
   ) async {
+    // ReorderableGridView already applies Flutter-style newIndex; keep prior math.
     if (oldIndex == newIndex) return;
     final list = List<Item>.from(filtered);
     if (oldIndex >= list.length) return;
@@ -264,6 +266,38 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final insertAt = newIndex.clamp(0, list.length);
     list.insert(insertAt, item);
     await ref.read(itemsNotifierProvider.notifier).reorderVisibleItems(list);
+  }
+
+  /// Shelf long-press-drag: drop onto another book slot.
+  /// Switches sort to manual so the new order sticks after refresh.
+  Future<void> _onShelfReorder(
+    int oldIndex,
+    int newIndex,
+    List<Item> filtered,
+  ) async {
+    if (oldIndex == newIndex) return;
+    if (oldIndex < 0 || oldIndex >= filtered.length) return;
+    if (newIndex < 0 || newIndex >= filtered.length) return;
+    final store = ref.read(goalSettingsStoreProvider);
+    if (store.homeSortMode != HomeSortMode.manual) {
+      await store.setHomeSortMode(HomeSortMode.manual);
+      ref.read(dailyGoalTickProvider.notifier).state++;
+    }
+    final reordered = shelfReorderList(filtered, oldIndex, newIndex);
+    final before = filtered.map((e) => e.id).join(',');
+    final after = reordered.map((e) => e.id).join(',');
+    if (before == after) return;
+    await ref
+        .read(itemsNotifierProvider.notifier)
+        .reorderVisibleItems(reordered);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('已更新書架順序（手動排序）'),
+        duration: Duration(milliseconds: 900),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _setPinTier(Item item, PinTier tier) async {
@@ -365,6 +399,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     );
   }
 
+  Future<void> _setAsHomeHero(Item item) async {
+    await ref.read(goalSettingsStoreProvider).pinHomeHero(item.id);
+    ref.read(dailyGoalTickProvider.notifier).state++;
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('已設「${item.title}」為主頁海報'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(milliseconds: 1200),
+      ),
+    );
+  }
+
   void _showItemMenu(Item item) {
     showModalBottomSheet<void>(
       context: context,
@@ -377,6 +424,48 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // ── 快捷（書架長按主路徑；牆 ⋮ 同樣可用）──
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.caption.copyWith(
+                      color: AppColors.inkMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: Icon(Icons.add_circle_outline, color: AppColors.accent),
+                title: const Text('+1 進度'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _onIncrement(item);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.open_in_new),
+                title: const Text('打開詳情'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push('/item/${item.id}');
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: const Text('設為主頁海報'),
+                subtitle: const Text('不改釘選分層 · 只換主頁大海報'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _setAsHomeHero(item);
+                },
+              ),
+              const Divider(height: 8),
               ListTile(
                 leading: const Icon(Icons.folder_outlined),
                 title: const Text('移到資料夾'),
@@ -610,6 +699,15 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             _incrementFocused(gridItems),
         const SingleActivator(LogicalKeyboardKey.keyG): () =>
             _openGacha(items),
+        // m = menu for focused shelf/wall item
+        const SingleActivator(LogicalKeyboardKey.keyM): () {
+          if (!_hotkeysEnabled ||
+              safeFocus < 0 ||
+              safeFocus >= gridItems.length) {
+            return;
+          }
+          _showItemMenu(gridItems[safeFocus]);
+        },
       },
       child: Focus(
         focusNode: _pageFocus,
@@ -667,15 +765,37 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                           icon: store.libraryViewMode == 'shelf'
                               ? Icons.grid_view_outlined
                               : Icons.collections_bookmark_outlined,
+                          tooltip: store.libraryViewMode == 'shelf'
+                              ? '切換海報牆'
+                              : '切換書櫃',
                           onTap: () async {
-                            await store.setLibraryViewMode(
-                              store.libraryViewMode == 'shelf'
-                                  ? 'wall'
-                                  : 'shelf',
-                            );
+                            final next = store.libraryViewMode == 'shelf'
+                                ? 'wall'
+                                : 'shelf';
+                            await store.setLibraryViewMode(next);
+                            if (!mounted) return;
+                            ref.read(dailyGoalTickProvider.notifier).state++;
                             setState(() {});
                           },
                         ),
+                        if (store.libraryViewMode == 'shelf')
+                          _HeaderIcon(
+                            icon: store.libraryShelfStyle == 'spine'
+                                ? Icons.view_week_outlined
+                                : Icons.menu_book_outlined,
+                            tooltip: store.libraryShelfStyle == 'spine'
+                                ? '書脊書櫃 · 撳轉封面磚'
+                                : '封面書櫃 · 撳轉書脊排',
+                            onTap: () async {
+                              final next = store.libraryShelfStyle == 'spine'
+                                  ? 'face'
+                                  : 'spine';
+                              await store.setLibraryShelfStyle(next);
+                              if (!mounted) return;
+                              ref.read(dailyGoalTickProvider.notifier).state++;
+                              setState(() {});
+                            },
+                          ),
                         PopupMenuButton<String>(
                           tooltip: '更多',
                           icon: Icon(
@@ -988,6 +1108,29 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     required HomeSortMode sortMode,
     String? focusedItemId,
   }) {
+    final store = ref.read(goalSettingsStoreProvider);
+
+    // Shelf must win over mixed-home (manual + 全部). Previously mixed layout
+    // always ran first, so wall/shelf + spine/face icons appeared to do nothing.
+    if (store.libraryViewMode == 'shelf' && !_selectionMode) {
+      if (filtered.isEmpty) return _emptyState();
+      final density = store.homeGridDensity;
+      final style = store.libraryShelfStyle;
+      return LibraryBookshelf(
+        key: ValueKey('shelf_$style'),
+        items: filtered,
+        density: density,
+        shelfStyle: style,
+        imageFit: _posterFit,
+        focusedItemId: focusedItemId,
+        titleSimpToTrad: store.titleSimpToTrad,
+        onOpenItem: (item) => context.push('/item/${item.id}'),
+        onIncrement: _onIncrement,
+        onMenu: _showItemMenu,
+        onReorder: (o, n) => _onShelfReorder(o, n, filtered),
+      );
+    }
+
     if (_useMixedHome(sortMode)) {
       final cells = buildHomeCells(
         allItems: items,
@@ -1053,22 +1196,6 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     }
 
     if (filtered.isEmpty) return _emptyState();
-
-    // 書架視圖：display-only（多選 / 手動排序自動落返海報牆）。
-    final store = ref.read(goalSettingsStoreProvider);
-    if (store.libraryViewMode == 'shelf' &&
-        !_selectionMode &&
-        sortMode != HomeSortMode.manual) {
-      final density = store.homeGridDensity;
-      return LibraryBookshelf(
-        items: filtered,
-        density: density,
-        imageFit: _posterFit,
-        focusedItemId: focusedItemId,
-        onOpenItem: (item) => context.push('/item/${item.id}'),
-        onIncrement: _onIncrement,
-      );
-    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1336,12 +1463,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 class _HeaderIcon extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
+  final String? tooltip;
 
-  const _HeaderIcon({required this.icon, required this.onTap});
+  const _HeaderIcon({
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+  });
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
+      tooltip: tooltip,
       icon: Icon(icon, color: AppColors.textSecondary),
       onPressed: onTap,
     );

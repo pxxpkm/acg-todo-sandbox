@@ -1058,14 +1058,36 @@ class _HomeDensitySetting extends ConsumerWidget {
             const SizedBox(height: 12),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              secondary: Icon(Icons.auto_awesome, color: AppColors.accent),
-              title: const Text('趣味粒子'),
-              subtitle: const Text('主頁海報輕微粒子（櫻花／星塵）；系統「減少動效」會強制關閉'),
-              value: store.funParticles,
+              secondary: Icon(Icons.sports_esports, color: AppColors.accent),
+              title: const Text('趣味模式'),
+              subtitle: const Text(
+                '總開關：+1 打擊感 / COMBO / 主頁粒子。關閉後 +1 只留輕提示',
+              ),
+              value: store.funMode,
               onChanged: (v) async {
-                await store.setFunParticles(v);
+                await store.setFunMode(v);
                 ref.read(dailyGoalTickProvider.notifier).state++;
               },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: Icon(
+                Icons.auto_awesome,
+                color: store.funMode ? AppColors.accent : AppColors.inkMuted,
+              ),
+              title: const Text('趣味粒子'),
+              subtitle: Text(
+                store.funMode
+                    ? '主頁海報輕微粒子（櫻花／星塵）；系統「減少動效」會強制關閉'
+                    : '需先開啟「趣味模式」',
+              ),
+              value: store.funMode && store.funParticles,
+              onChanged: store.funMode
+                  ? (v) async {
+                      await store.setFunParticles(v);
+                      ref.read(dailyGoalTickProvider.notifier).state++;
+                    }
+                  : null,
             ),
           ],
         ),

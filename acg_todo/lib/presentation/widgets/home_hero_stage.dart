@@ -1,4 +1,4 @@
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -17,10 +17,10 @@ import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/home_goal_card.dart';
+import 'package:acg_todo/presentation/widgets/home_hero_cover_flow.dart';
 import 'package:acg_todo/presentation/widgets/motion/gloss_sweep.dart';
 import 'package:acg_todo/presentation/widgets/motion/theme_particles.dart';
 import 'package:acg_todo/presentation/widgets/poster_gacha_dialog.dart';
-import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
 
 /// Immersive homepage hero: near-fullscreen 2:3 poster + overlay CTAs.
 ///
@@ -82,7 +82,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
 
     final day = store.dayKey();
     final seed = day.hashCode ^ pool.length;
-    return pool[Random(seed).nextInt(pool.length)];
+    return pool[math.Random(seed).nextInt(pool.length)];
   }
 
   /// Pure display pick — no state writes (safe in build).
@@ -129,18 +129,6 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     }
   }
 
-  void _onHorizontalDragEnd(
-    DragEndDetails details,
-    List<Item> pool,
-    Item current,
-  ) {
-    if (pool.length < 2) return;
-    final v = details.primaryVelocity ?? 0;
-    if (v.abs() < 280) return;
-    // Swipe left → next; swipe right → previous.
-    _step(v < 0 ? 1 : -1, pool, current);
-  }
-
   Future<void> _togglePinHero(Item item) async {
     final store = ref.read(goalSettingsStoreProvider);
     final isPinned =
@@ -175,29 +163,77 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     );
   }
 
-  /// Near full-bleed portrait stage; keep 2:3, prefer height when tight.
-  static (double w, double h) _stageSize({
+  /// Cover-flow stage size (width × total height including chrome).
+  ///
+  /// - **16:9 / wide**: width-first so the centre 2:3 poster uses most of the
+  ///   column (old height-cap left huge empty side margins).
+  /// - **Phone**: slightly taller flow; centre fraction ~0.72.
+  /// Chrome sits under the carousel (not over art).
+  static ({double w, double flowH, double chromeH, double totalH}) _stageSize({
     required double maxWidth,
     required double viewportHeight,
     required EdgeInsets pad,
+    required bool canNav,
   }) {
-    final availableH = (viewportHeight - pad.top - pad.bottom - 96).clamp(
-      280.0,
+    final shortPhone = viewportHeight < 700;
+    final landscapeWide = maxWidth > viewportHeight * 1.15;
+
+    final availH = (viewportHeight - pad.top - pad.bottom - 48).clamp(
+      240.0,
       viewportHeight,
     );
-    final maxW = (maxWidth - 16).clamp(240.0, 720.0);
+    // Aggressive centre poster; chrome still sits under the flow.
+    final maxFlowH = landscapeWide
+        ? math.min(availH * 0.86, 720.0)
+        : shortPhone
+        ? math.min(availH * 0.70, 500.0)
+        : math.min(availH * 0.78, 640.0);
 
-    var cardH = availableH * 0.92;
-    var cardW = cardH / 1.5;
-    if (cardW > maxW) {
-      cardW = maxW;
-      cardH = cardW * 1.5;
+    final maxW = (maxWidth - 4).clamp(260.0, 1200.0);
+    // Larger centre fraction → bigger poster; sides still peek a little.
+    final f = canNav
+        ? (shortPhone ? 0.76 : (landscapeWide ? 0.70 : 0.72))
+        : 0.84;
+
+    double stageW;
+    double flowH;
+    double centreW;
+
+    if (landscapeWide) {
+      // Width-first: fill the row, grow poster until height budget hits.
+      stageW = maxW;
+      centreW = stageW * f;
+      flowH = centreW * 1.5;
+      if (flowH > maxFlowH) {
+        flowH = maxFlowH;
+        centreW = flowH / 1.5;
+        // Keep stage as wide as needed for that centre (still up to maxW).
+        stageW = (centreW / f).clamp(260.0, maxW);
+      }
+    } else {
+      // Portrait / phone: height-first, then fit width.
+      flowH = maxFlowH;
+      centreW = flowH / 1.5;
+      stageW = (centreW / f).clamp(260.0, maxW);
+      if (stageW >= maxW - 0.5) {
+        stageW = maxW;
+        centreW = stageW * f;
+        flowH = centreW * 1.5;
+        if (flowH > maxFlowH) {
+          flowH = maxFlowH;
+          centreW = flowH / 1.5;
+          stageW = (centreW / f).clamp(260.0, maxW);
+        }
+      }
     }
-    if (cardH > availableH) {
-      cardH = availableH;
-      cardW = cardH / 1.5;
-    }
-    return (cardW, cardH);
+
+    final chromeH = shortPhone ? 108.0 : 120.0;
+    return (
+      w: stageW,
+      flowH: flowH,
+      chromeH: chromeH,
+      totalH: flowH + chromeH,
+    );
   }
 
   @override
@@ -225,17 +261,18 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     if (hero == null) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final (_, cardH) = _stageSize(
+          final size = _stageSize(
             maxWidth: constraints.maxWidth.isFinite
                 ? constraints.maxWidth
                 : MediaQuery.sizeOf(context).width,
             viewportHeight: viewportH,
             pad: pad,
+            canNav: false,
           );
           return Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
             child: SizedBox(
-              height: cardH.clamp(220.0, 360.0),
+              height: size.totalH.clamp(220.0, 420.0),
               child: _EmptyHero(
                 onSearch: () => context.push('/search'),
                 onGacha: pool.isEmpty
@@ -266,285 +303,239 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
         final maxW = constraints.maxWidth.isFinite
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
-        final (cardW, cardH) = _stageSize(
+        final size = _stageSize(
           maxWidth: maxW,
           viewportHeight: viewportH,
           pad: pad,
+          canNav: canNav,
         );
+        final vf = canNav
+            ? (maxW < 480 ? 0.76 : (maxW > viewportH * 1.15 ? 0.70 : 0.72))
+            : 0.84;
+
         return Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
           child: Center(
             child: SizedBox(
-              width: cardW,
-              height: cardH,
-              child: Stack(
-                clipBehavior: Clip.none,
+              width: size.w,
+              height: size.totalH,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Positioned(
-                    left: 20,
-                    right: 20,
-                    bottom: 6,
-                    height: 52,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(40),
-                        boxShadow: [
-                          BoxShadow(
-                            color: accent.withValues(alpha: 0.28),
-                            blurRadius: 40,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  // Poster surface. Swipe / long-press / tap handled here.
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragEnd: canNav
-                          ? (d) => _onHorizontalDragEnd(d, pool, hero)
-                          : null,
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => widget.onOpenItem(hero),
-                          onLongPress: () => _openFullscreen(hero),
-                          borderRadius: BorderRadius.circular(14),
-                          child: Ink(
+                  // Carousel band only — chrome is below so art is not covered.
+                  SizedBox(
+                    height: size.flowH,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: size.w * 0.28,
+                          right: size.w * 0.28,
+                          bottom: 4,
+                          height: 36,
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: AppColors.borderSubtle.withValues(
-                                  alpha: 0.85,
-                                ),
-                              ),
-                              boxShadow: const [
+                              borderRadius: BorderRadius.circular(40),
+                              boxShadow: [
                                 BoxShadow(
-                                  color: Color(0x402C2416),
+                                  color: accent.withValues(alpha: 0.28),
                                   blurRadius: 36,
-                                  offset: Offset(0, 18),
+                                  spreadRadius: 1,
                                 ),
                               ],
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(13),
-                              child: Stack(
-                                fit: StackFit.expand,
-                                children: [
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 240),
-                                    switchInCurve: Curves.easeOut,
-                                    switchOutCurve: Curves.easeIn,
-                                    child: _KenBurns(
-                                      key: ValueKey('home_hero_${hero.id}'),
-                                      child: PosterImageWidget(
-                                        posterUrl: hero.posterUrl,
-                                        type: hero.type,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: HeroCoverFlow(
+                            pool: pool,
+                            index: heroIndex,
+                            viewportFraction: vf,
+                            onIndexChanged: (i) {
+                              if (i < 0 || i >= pool.length) return;
+                              setState(() {
+                                _userBrowsing = true;
+                                _shownId = pool[i].id;
+                                _lastPrecacheAroundId = null;
+                              });
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) _precacheNeighbors(pool, i);
+                              });
+                            },
+                            onOpenCenter: widget.onOpenItem,
+                            onLongPressCenter: _openFullscreen,
+                          ),
+                        ),
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: ThemeParticles(
+                              enabled: store.funMode && store.funParticles,
+                              packId: AppColors.currentPack.id,
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: size.w * 0.26,
+                          right: size.w * 0.26,
+                          top: 0,
+                          bottom: 0,
+                          child: const IgnorePointer(child: GlossSweep()),
+                        ),
+                        const Positioned(
+                          top: 8,
+                          left: 8,
+                          child: HomeGoalPill(),
+                        ),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Material(
+                            color: Colors.black.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(999),
+                            child: InkWell(
+                              onTap: () => context.push('/notifications'),
+                              borderRadius: BorderRadius.circular(999),
+                              child: Padding(
+                                padding: const EdgeInsets.all(9),
+                                child: Badge(
+                                  isLabelVisible: unread > 0,
+                                  smallSize: 8,
+                                  child: const Icon(
+                                    Icons.notifications_outlined,
+                                    size: 20,
+                                    color: Colors.white,
                                   ),
-                                  const Positioned.fill(child: GlossSweep()),
-                                  Positioned.fill(
-                                    child: ThemeParticles(
-                                      enabled: store.funParticles,
-                                      packId: AppColors.currentPack.id,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    top: 0,
-                                    height: 96,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.black.withValues(
-                                              alpha: 0.55,
-                                            ),
-                                            Colors.transparent,
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    height: 190,
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                          colors: [
-                                            Colors.transparent,
-                                            Colors.black.withValues(
-                                              alpha: 0.55,
-                                            ),
-                                            Colors.black.withValues(
-                                              alpha: 0.92,
-                                            ),
-                                          ],
-                                          stops: const [0.0, 0.55, 1.0],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 14,
-                                    right: 14,
-                                    bottom: 14,
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Text(
-                                          canNav
-                                              ? '今日主視覺  ·  ${heroIndex + 1}/${pool.length}'
-                                              : '今日主視覺',
-                                          style: AppTypography.micro.copyWith(
-                                            color: Colors.white54,
-                                            letterSpacing: 0.8,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          title,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: AppTypography.title.copyWith(
-                                            color: Colors.white,
-                                            fontSize: 22,
-                                            height: 1.2,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          '${hero.currentUnits}/${hero.totalUnits ?? '?'} ${hero.unitLabel}',
-                                          style: AppTypography.caption.copyWith(
-                                            color: Colors.white70,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: _HeroBtn(
-                                                filled: true,
-                                                icon: Icons.casino_outlined,
-                                                label: '抽海報',
-                                                onTap: () =>
-                                                    showPosterGachaDialog(
-                                                      context,
-                                                      items: widget.items,
-                                                      onOpenItem:
-                                                          widget.onOpenItem,
-                                                    ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: _HeroBtn(
-                                                filled: false,
-                                                icon: Icons.play_arrow_rounded,
-                                                label: '開啟',
-                                                onTap: () =>
-                                                    widget.onOpenItem(hero),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            _HeroBtn(
-                                              filled: isHeroPinned,
-                                              icon: isHeroPinned
-                                                  ? Icons.push_pin
-                                                  : Icons.push_pin_outlined,
-                                              label: isHeroPinned
-                                                  ? '已固定'
-                                                  : '固定',
-                                              compact: true,
-                                              onTap: () => _togglePinHero(hero),
-                                            ),
-                                            if (widget.onIncrement != null) ...[
-                                              const SizedBox(width: 8),
-                                              _HeroBtn(
-                                                filled: false,
-                                                icon: Icons.add,
-                                                label: '+1',
-                                                compact: true,
-                                                onTap: () =>
-                                                    widget.onIncrement!(hero),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
+                        if (canNav) ...[
+                          Positioned(
+                            left: 2,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: _HeroNavButton(
+                                icon: Icons.chevron_left_rounded,
+                                tooltip: '上一張海報',
+                                onTap: () => _step(-1, pool, hero),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: 2,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: _HeroNavButton(
+                                icon: Icons.chevron_right_rounded,
+                                tooltip: '下一張海報',
+                                onTap: () => _step(1, pool, hero),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  const Positioned(top: 10, left: 10, child: HomeGoalPill()),
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: Material(
-                      color: Colors.black.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(999),
-                      child: InkWell(
-                        onTap: () => context.push('/notifications'),
-                        borderRadius: BorderRadius.circular(999),
+                  // Chrome under art (not painted over posters → no face crop)
+                  SizedBox(
+                    height: size.chromeH,
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
                         child: Padding(
-                          padding: const EdgeInsets.all(9),
-                          child: Badge(
-                            isLabelVisible: unread > 0,
-                            smallSize: 8,
-                            child: const Icon(
-                              Icons.notifications_outlined,
-                              size: 20,
-                              color: Colors.white,
-                            ),
+                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                canNav
+                                    ? 'Cover Flow  ·  ${heroIndex + 1}/${pool.length}'
+                                    : '今日主視覺',
+                                style: AppTypography.micro.copyWith(
+                                  color: Colors.white54,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.title.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 17,
+                                  height: 1.15,
+                                ),
+                              ),
+                              Text(
+                                '${hero.currentUnits}/${hero.totalUnits ?? '?'} ${hero.unitLabel}',
+                                style: AppTypography.caption.copyWith(
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              const Spacer(),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _HeroBtn(
+                                      filled: true,
+                                      icon: Icons.casino_outlined,
+                                      label: '抽海報',
+                                      onTap: () => showPosterGachaDialog(
+                                        context,
+                                        items: widget.items,
+                                        onOpenItem: widget.onOpenItem,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _HeroBtn(
+                                      filled: false,
+                                      icon: Icons.play_arrow_rounded,
+                                      label: '開啟',
+                                      onTap: () => widget.onOpenItem(hero),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _HeroBtn(
+                                    filled: isHeroPinned,
+                                    icon: isHeroPinned
+                                        ? Icons.push_pin
+                                        : Icons.push_pin_outlined,
+                                    label: isHeroPinned ? '已固定' : '固定',
+                                    compact: true,
+                                    onTap: () => _togglePinHero(hero),
+                                  ),
+                                  if (widget.onIncrement != null) ...[
+                                    const SizedBox(width: 8),
+                                    _HeroBtn(
+                                      filled: false,
+                                      icon: Icons.add,
+                                      label: '+1',
+                                      compact: true,
+                                      onTap: () =>
+                                          widget.onIncrement!(hero),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
                   ),
-                  if (canNav) ...[
-                    Positioned(
-                      left: 6,
-                      top: 0,
-                      bottom: 0,
-                      child: Center(
-                        child: _HeroNavButton(
-                          icon: Icons.chevron_left_rounded,
-                          tooltip: '上一張海報',
-                          onTap: () => _step(-1, pool, hero),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      right: 6,
-                      top: 0,
-                      bottom: 0,
-                      child: Center(
-                        child: _HeroNavButton(
-                          icon: Icons.chevron_right_rounded,
-                          tooltip: '下一張海報',
-                          onTap: () => _step(1, pool, hero),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -564,55 +555,6 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
       },
       child: Focus(focusNode: _focusNode, autofocus: true, child: stage),
     );
-  }
-}
-
-/// Slow 1.0→1.05 breathing zoom behind the hero poster (restarts per poster
-/// because the caller keys it by hero id). Disabled when the OS/browser asks
-/// to reduce motion.
-class _KenBurns extends StatefulWidget {
-  final Widget child;
-
-  const _KenBurns({super.key, required this.child});
-
-  @override
-  State<_KenBurns> createState() => _KenBurnsState();
-}
-
-class _KenBurnsState extends State<_KenBurns>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c;
-  late final Animation<double> _scale;
-
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 24),
-    );
-    _scale = Tween<double>(
-      begin: 1.0,
-      end: 1.05,
-    ).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (!_c.isAnimating && !reduce) _c.repeat(reverse: true);
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ScaleTransition(scale: _scale, child: widget.child);
   }
 }
 

@@ -1,24 +1,22 @@
 ﻿# HANDOFF.md — ACG To-Do 沙盒大改造交接（給下一個零上下文會話）
 
-> **最後更新**：2026-07-29（+ Game Juice v1：+1 打擊感 / 書架 hover / gacha rarity / 鍵盤 / 粒子）
-> **重中之重的背景**：呢度係 **`C:\todo_copy2`——正式項目 `C:\todo` 嘅沙盒備份**，純粹測試用途。
+> **最後更新**：2026-07-30（書櫃 v2：spine 打直 + face 立體磚；S1–S3 仍未 commit）
+> **重中之重的背景**：呢度係 **`C:\todo_copy2`——正式項目 `C:\todo` 嘅沙盒備份**，**試驗版 / 玩票場**，**預設唔會整包上正式**。
 > **remote 已移除**（`git remote -v` 應為空），唔可以、唔應該 push 去正式 GitHub repo。
-> 正式項目位置：`C:\todo`（remote `git@github.com:pxxpkm/aime-to-do-List.git`）——**唔准喺沙盒做任何會污染正式嘅操作**。
+> 正式項目位置：`C:\todo`（remote `git@github.com:pxxpkm/aime-to-do-List.git`）——**唔准喺沙盒做任何會污染正式嘅操作**；畢業到正式 = 喺 `C:\todo` 人手 cherry-pick / 重做，用戶明講先做。
 > 全部真相標準：本 HANDOFF + `lib/` 代碼 > `AGENTS.md` > `CLAUDE.md`/`TODO.md`（後兩個已加歷史標記）。
 
 ---
 
 ## 0. 30 秒摘要
 
-1. **產品**：ACG backlog（Anime/Manga/LN/Game）Flutter Web 追進度 app。正式跑法：`cd acg_todo && flutter build web && python proxy_server.py --port 8090`（沙盒用 **8090**，唔好撞正式 8080）。開 `http://127.0.0.1:8090`。
-2. **DB**：`acg_todo/data/library.db`（沙盒 copy，60 作品）——正式 8080 用 `C:\todo\acg_todo\data\library.db`，兩邊獨立。
-3. **本會話做完三大工程**（+ 後續 Game Juice）：
-   - **多主題系統**：6 包（紙/夜/墨/櫻/森/砂）+ 跟系統/手動模式 + 一撳即用 picker
-   - **動感大改造**：3D tilt、stagger 入場、原木書架（默認視圖）、本書開合、Hero gloss、route 柔化
-   - **倉庫執整**：v1.1.0、deprecated lint 清 0、SPA deep link fallback
-   - **Game Juice v1**（2026-07-29）：+1 蓋章/飄字/COMBO、書架 hover 抽書、Gacha N/R/SR/SSR、媒體庫鍵盤 hotkeys、Hero 趣味粒子
-4. **驗證**：`flutter analyze` 0 issues；`flutter test` **191/191 全綠**；改完需 `flutter build web` 再 `:8090` 驗收。
-5. **卡位**：冇技術阻塞。**待用戶親自目視驗收**（主題/書架 + Game Juice）後先分批 commit——依家 git 係「1 個 checkpoint commit + 大量未 commit 改動」。
+1. **產品定位**：沙盒 = **試驗版**（可以大膽、可以醜、可以丟）。正式 `C:\todo` :8080 = **產品版**，預設**唔**跟沙盒大改造出貨。
+2. **跑法**：`cd acg_todo && flutter build web && python proxy_server.py --port 8090`（沙盒 **8090**，正式 **8080**）。頂部「沙盒 :8090」橫幅 = 開對位。
+3. **DB**：沙盒 `acg_todo/data/library.db` 同正式庫**完全獨立**。
+4. **試驗已落地（已 commit，未 push）**：
+   - `16d504b` multi-theme（6 packs + AppColors facade）
+   - `b23a3e8` motion + bookshelf + game juice + SPA fallback + start/stop bat
+5. **卡位**：技術無阻塞；**產品決策** = 先當 lab 繼續試，**唔自動 merge 正式**。見 §4。
 
 ---
 
@@ -82,27 +80,79 @@
 | 技術阻塞 | **無**——analyze 0、test 183 綠、build web OK |
 | **Git 狀態** | HEAD = `f27d5ed` checkpoint；之後全部（lint 遷移 4 檔 + 主題 ~36 檔 + 動感 ~15 檔 + proxy fallback）**未 commit**，等緊用戶目視驗收 |
 | 用戶驗收 | 進行中：`:8090` 摸書架/主題；微調項（木色、斜度、flip -20°、gloss 可見度）等緊反饋 |
-| 已知取捨 | P3 開書用 -20°（唔係 -90°）因為鳩拙全開會撞 Hero 飛行；長按/快捷鍵/拖放喺書架停用 |
-| 正式 `C:\todo` | 完全未郁，隔離維持中（remote removed） |
+| 已知取捨 | P3 開書 -20°；書架 **⋮/m menu** + **長按拖放**（自動切手動排序）；**趣味模式**總開關可關 juice |
+| 正式 `C:\todo` | **完全未郁**；隔離維持（remote removed on sandbox） |
+| 出貨政策 | **試驗預設唔上正式**；要上線 = 用戶點名 + 喺 `C:\todo` 畢業 |
 
 ---
 
-## 4. 下一步計畫（畀新會話）
+## 4. 下一步計畫（試驗版路線 · 2026-07-30）
 
-### 即刻（用戶驗收後）
-1. **分批 commit**（未得用戶同意**唔好郁 git**；事先問准）建議三個：
-   - `fix: migrate deprecated Flutter APIs（RadioGroup/onReorderItem/initialValue）`
-   - `feat: multi-theme system（6 packs, facade swap, one-tap picker）`
-   - `feat: motion overhaul（tilt, bookshelf, book flip, gloss）+ SPA fallback`
-2. 按用戶反饋微調書架/主題數值（全喺 `shelf_math.dart`、`app_palette.dart`、`book_flip.dart` 幾個檔）
+### 4.0 產品原則（用戶已定）
 
-### 中期（產品向，用戶話事）
-- 書架拖放排序（而家 display-only）
-- Phase 3-A「夜間影院」主頁/詳情大改版（上次 plan 未揀）
-- 公網 Pages 部署佢呢套主題+書架（現 Pages 係舊 build；部署前要 `flutter build web --release --base-href /` + wrangler，**正式 project 部署必須喺 `C:\todo` 做，唔可以喺沙盒**）
+| 原則 | 含義 |
+|------|------|
+| 沙盒 ≠ 正式草稿 | 可以玩到盡；**唔假設**「驗收 OK = 正式出」 |
+| 整包 merge 禁止 | 唔好 `copy -Recurse` / 整 branch 併入 `C:\todo` |
+| 畢業要點名 | 只有用戶話「呢樣搬正式」先喺 **`C:\todo`** 重做或 cherry-pick |
+| 正式部署只喺正式庫 | Pages / GitHub / wrangler **只准** `C:\todo`，沙盒永遠本機 8090 |
 
-### 長遠
-- 雲端同步 Path C/D（Supabase 或 D1；而家公網版只有瀏覽器 Hive）
+### 4.1 即刻（保持 lab，零壓力）
+
+1. **當日常玩具 / 設計參考**用 `:8090`；正式日常繼續 `:8080`。
+2. **唔急 commit 以外嘅事**——theme + juice 已喺 `16d504b` / `b23a3e8`。
+3. 想繼續試就留喺沙盒加料；想穩產品就只開正式庫，**唔使同步**。
+
+### 4.2 短線 · 只喺沙盒再試（可丟棄）
+
+按「遊戲感 / 書架」繼續實驗，**全部預設 discardable**：
+
+| 優先 | 實驗 | 目的 | 畢業門檻（先決） |
+|------|------|------|------------------|
+| S1 | 書架 ⋮/長按 menu（+1 / 詳情 / Hero / 資料夾…） | ✅ 已做（未 commit） | — |
+| S2 | 書架 long-press 拖放排序（→手動排序） | ✅ 已做（未 commit） | — |
+| S3 | 「趣味模式」總開關（關=無 COMBO/粒子/hit FX） | ✅ 已做（預設**開**） | — |
+| S4 | 主題包再加 / 微調 | 待玩 | 只改 `app_palette` |
+
+**刻意唔做（除非用戶改口）**：沙盒 Pages 公開部署、整包灌入正式、用沙盒 DB 當權威。
+
+### 4.3 中線 · 正式庫自己行（同沙盒解耦）
+
+喺 **`C:\todo` only**，唔依賴沙盒大改造：
+
+- 產品 bugfix、備份、Bangumi token、通知
+- 現有 paper UI 小修
+- 公網 Pages **沿用正式現況 build**（唔跟試驗主題/書架/juice）
+- 若要「夜間影院」等大改——**新開正式 plan**，可參考沙盒但重新設計，唔抄貼
+
+### 4.4 畢業流程（若將來想上正式 · 嚴格）
+
+```
+1. 用戶列「要搬嘅能力清單」（例如：只要 6 主題，唔要 COMBO）
+2. 喺 C:\todo 開 branch，按清單實作或 cherry-pick 細 commit
+3. 正式庫 flutter test / analyze / build web + :8080 目視
+4. 用戶再驗收 → 先 commit 正式 → 先准先 push / Pages
+```
+
+**建議分層畢業（由穩到花）**：
+
+| 層 | 內容 | 風險 |
+|----|------|------|
+| L1 架構 | AppColors facade + 1～2 主題（紙/夜） | 中（call site 多，但收益穩） |
+| L2 書架 | shelf view 可選，**預設仍 wall** | 中 |
+| L3 動效 | tilt / soft enter；尊重 reduce-motion | 低～中 |
+| L4 趣味 | gacha rarity / COMBO / 粒子 | 高（產品調性）— **預設唔上** |
+
+用戶而家表態接近：**L4 甚至 L2 都可以永遠只留沙盒**。
+
+### 4.5 長遠（兩邊共用題，但分庫做）
+
+- 雲端同步 Path C/D（Supabase 或 D1）— **正式庫規劃**，沙盒可先行 mock 但唔當交付
+- 書架/遊戲化若證明好用，再走 §4.4 畢業
+
+### 4.6 給新 Agent 嘅預設答案
+
+> 用戶問「下一步」：沙盒繼續當試驗；**唔**提議 merge 正式。問清「繼續玩沙盒」定「正式庫修產品」。任何碰 `C:\todo` / push / Pages 必先用戶一句准。
 
 ---
 
