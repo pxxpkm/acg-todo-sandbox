@@ -1,11 +1,11 @@
 {
-    "name": "acg_todo",
-    "short_name": "acg_todo",
+    "name": "ACG To-Do",
+    "short_name": "ACG To-Do",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F6F1E8",
+    "theme_color": "#D6455D",
+    "description": "ACG To-Do — anime / manga / LN / game backlog tracker",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
