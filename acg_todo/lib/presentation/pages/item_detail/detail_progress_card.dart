@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/entities/item.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/widgets/progress_ring.dart';
 
 /// Compact progress console for item detail (horizontal when wide enough).
@@ -59,13 +61,15 @@ class DetailProgressCard extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, c) {
           final horizontal = c.maxWidth >= 340;
-          return horizontal ? _buildHorizontal() : _buildVertical();
+          return horizontal
+              ? _buildHorizontal(context)
+              : _buildVertical(context);
         },
       ),
     );
   }
 
-  Widget _buildHorizontal() {
+  Widget _buildHorizontal(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -99,7 +103,7 @@ class DetailProgressCard extends StatelessWidget {
                         child: AnimatedSwitcher(
                           duration: const Duration(milliseconds: 180),
                           child: Text(
-                            '$_shownUnits / $_totalLabel ${item.unitLabel}',
+                            '$_shownUnits / $_totalLabel ${displayUnitLabel(AppLocalizations.of(context), item.unitLabel)}',
                             key: ValueKey(
                               '$_shownUnits-$_totalLabel-${item.unitLabel}',
                             ),
@@ -112,7 +116,9 @@ class DetailProgressCard extends StatelessWidget {
                         ),
                       ),
                       IconButton(
-                        tooltip: hasTotal ? '改總量' : '設總量',
+                        tooltip: hasTotal
+                            ? AppLocalizations.of(context).editTotal
+                            : AppLocalizations.of(context).setTotal,
                         onPressed: onEditTotal,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
@@ -145,7 +151,7 @@ class DetailProgressCard extends StatelessWidget {
                     )
                   else
                     Text(
-                      '總量未知 · 點右側設定',
+                      AppLocalizations.of(context).totalUnknown,
                       style: AppTypography.micro.copyWith(
                         color: AppColors.inkMuted,
                       ),
@@ -175,13 +181,13 @@ class DetailProgressCard extends StatelessWidget {
         ),
         if (_hasMetaRow) ...[
           const SizedBox(height: 8),
-          _metaRow(),
+          _metaRow(context),
         ],
       ],
     );
   }
 
-  Widget _buildVertical() {
+  Widget _buildVertical(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -206,7 +212,7 @@ class DetailProgressCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                '$_shownUnits / $_totalLabel ${item.unitLabel}',
+                '$_shownUnits / $_totalLabel ${displayUnitLabel(AppLocalizations.of(context), item.unitLabel)}',
                 style: AppTypography.display.copyWith(
                   fontSize: 20,
                   color: color,
@@ -215,7 +221,9 @@ class DetailProgressCard extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: hasTotal ? '改總量' : '設總量',
+              tooltip: hasTotal
+                  ? AppLocalizations.of(context).editTotal
+                  : AppLocalizations.of(context).setTotal,
               onPressed: onEditTotal,
               visualDensity: VisualDensity.compact,
               icon: const Icon(Icons.tune_rounded, size: 18),
@@ -243,7 +251,7 @@ class DetailProgressCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              '總量未知 · 點右側設定後可用滑桿',
+              AppLocalizations.of(context).totalUnknownSlider,
               style: AppTypography.micro.copyWith(color: AppColors.inkMuted),
             ),
           ),
@@ -267,7 +275,7 @@ class DetailProgressCard extends StatelessWidget {
         ),
         if (_hasMetaRow) ...[
           const SizedBox(height: 6),
-          _metaRow(),
+          _metaRow(context),
         ],
       ],
     );
@@ -278,7 +286,8 @@ class DetailProgressCard extends StatelessWidget {
       item.bookmarkUnits != null ||
       onBookmarkHere != null;
 
-  Widget _metaRow() {
+  Widget _metaRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -298,7 +307,7 @@ class DetailProgressCard extends StatelessWidget {
               foregroundColor: AppColors.inkSecondary,
             ),
             child: Text(
-              '書籤 ${item.bookmarkUnits}',
+              l10n.bookmarkAt(item.bookmarkUnits!),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
@@ -310,9 +319,9 @@ class DetailProgressCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8),
               foregroundColor: color,
             ),
-            child: const Text(
-              '設書籤',
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            child: Text(
+              l10n.setBookmark,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ),
       ],

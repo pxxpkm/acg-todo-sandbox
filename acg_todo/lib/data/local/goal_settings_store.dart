@@ -42,6 +42,9 @@ class GoalSettingsStore {
   static const _themePackKey = 'theme_pack';
   static const _themeLightPackKey = 'theme_light_pack';
   static const _themeDarkPackKey = 'theme_dark_pack';
+
+  /// App language: system (default) | en | zh
+  static const _appLocaleKey = 'app_locale';
   static const _rollingDaysKey = 'goal_rolling_days';
   static const _rollingTargetKey = 'goal_rolling_target';
   static const _monthTargetKey = 'goal_month_target';
@@ -119,6 +122,7 @@ class GoalSettingsStore {
       _putLocal(_themePackKey, u['theme_pack']);
       _putLocal(_themeLightPackKey, u['theme_light_pack']);
       _putLocal(_themeDarkPackKey, u['theme_dark_pack']);
+      _putLocal(_appLocaleKey, u['app_locale']);
     }
     final days = settings['progressDays'];
     if (days is Map) {
@@ -407,6 +411,18 @@ class GoalSettingsStore {
     await _kv.put(_themeDarkPackKey, id);
   }
 
+  /// App language preference: `system` (default) | `en` | `zh`.
+  String get appLocaleMode {
+    final v = _kv.get(_appLocaleKey) as String?;
+    if (v == 'en' || v == 'zh') return v!;
+    return 'system';
+  }
+
+  Future<void> setAppLocaleMode(String mode) async {
+    if (mode != 'system' && mode != 'en' && mode != 'zh') return;
+    await _kv.put(_appLocaleKey, mode);
+  }
+
   /// ISO-8601 UTC of last successful export; null if never.
   String? get lastBackupAtIso {
     final v = _kv.get(_lastBackupAtKey) as String?;
@@ -621,6 +637,7 @@ class GoalSettingsStore {
         'theme_pack': themePackId,
         'theme_light_pack': themeLightPackId,
         'theme_dark_pack': themeDarkPackId,
+        'app_locale': appLocaleMode,
       },
       'progressDays': progressDays,
     };
@@ -726,6 +743,8 @@ class GoalSettingsStore {
       if (lightPack is String) await setThemeLightPackId(lightPack);
       final darkPack = u['theme_dark_pack'];
       if (darkPack is String) await setThemeDarkPackId(darkPack);
+      final appLocale = u['app_locale'];
+      if (appLocale is String) await setAppLocaleMode(appLocale);
       final lastBak = u['last_backup_at'];
       if (lastBak is String && lastBak.isNotEmpty) {
         await _kv.put(_lastBackupAtKey, lastBak);

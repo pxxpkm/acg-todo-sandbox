@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 
 /// Shell destinations (index must match StatefulShellBranch order).
 class ShellDest {
@@ -19,27 +20,27 @@ class ShellDest {
   });
 }
 
-const kShellDestinations = <ShellDest>[
+List<ShellDest> shellDestinations(AppLocalizations l10n) => [
   ShellDest(
-    label: '主頁',
+    label: l10n.navHome,
     icon: Icons.home_outlined,
     selectedIcon: Icons.home,
     path: '/',
   ),
   ShellDest(
-    label: '媒體庫',
+    label: l10n.navLibrary,
     icon: Icons.grid_view_outlined,
     selectedIcon: Icons.grid_view,
     path: '/library',
   ),
   ShellDest(
-    label: '收藏',
+    label: l10n.navCollection,
     icon: Icons.folder_outlined,
     selectedIcon: Icons.folder,
     path: '/collection',
   ),
   ShellDest(
-    label: '設定',
+    label: l10n.navSettings,
     icon: Icons.settings_outlined,
     selectedIcon: Icons.settings,
     path: '/settings',
@@ -63,16 +64,18 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final dests = shellDestinations(l10n);
     final wide = MediaQuery.sizeOf(context).width >= kShellWideBreakpoint;
     final index = navigationShell.currentIndex;
-    final title =
-        kShellDestinations[index.clamp(0, kShellDestinations.length - 1)].label;
+    final title = dests[index.clamp(0, dests.length - 1)].label;
 
     return Scaffold(
       backgroundColor: AppColors.paperBg,
       drawer: wide
           ? null
           : _ShellDrawer(
+              destinations: dests,
               selectedIndex: index,
               onSelect: (i) {
                 Navigator.of(context).pop();
@@ -81,7 +84,12 @@ class AppShell extends StatelessWidget {
             ),
       body: Row(
         children: [
-          if (wide) _ShellRail(selectedIndex: index, onSelect: _go),
+          if (wide)
+            _ShellRail(
+              destinations: dests,
+              selectedIndex: index,
+              onSelect: _go,
+            ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,10 +135,15 @@ class AppShell extends StatelessWidget {
 }
 
 class _ShellRail extends StatelessWidget {
+  final List<ShellDest> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
-  const _ShellRail({required this.selectedIndex, required this.onSelect});
+  const _ShellRail({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +175,7 @@ class _ShellRail extends StatelessWidget {
                 color: AppColors.inkSecondary,
               ),
               destinations: [
-                for (final d in kShellDestinations)
+                for (final d in destinations)
                   NavigationRailDestination(
                     icon: Icon(d.icon),
                     selectedIcon: Icon(d.selectedIcon),
@@ -183,13 +196,19 @@ class _ShellRail extends StatelessWidget {
 }
 
 class _ShellDrawer extends StatelessWidget {
+  final List<ShellDest> destinations;
   final int selectedIndex;
   final ValueChanged<int> onSelect;
 
-  const _ShellDrawer({required this.selectedIndex, required this.onSelect});
+  const _ShellDrawer({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Drawer(
       backgroundColor: AppColors.paperElevated,
       child: SafeArea(
@@ -199,24 +218,24 @@ class _ShellDrawer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
               child: Text(
-                'ACG To-Do',
+                l10n.appTitle,
                 style: AppTypography.title.copyWith(fontSize: 18),
               ),
             ),
             Divider(height: 1, color: AppColors.borderSubtle),
             const SizedBox(height: 8),
-            for (var i = 0; i < kShellDestinations.length; i++)
+            for (var i = 0; i < destinations.length; i++)
               ListTile(
                 leading: Icon(
                   selectedIndex == i
-                      ? kShellDestinations[i].selectedIcon
-                      : kShellDestinations[i].icon,
+                      ? destinations[i].selectedIcon
+                      : destinations[i].icon,
                   color: selectedIndex == i
                       ? AppColors.accent
                       : AppColors.inkSecondary,
                 ),
                 title: Text(
-                  kShellDestinations[i].label,
+                  destinations[i].label,
                   style: AppTypography.body.copyWith(
                     fontWeight: selectedIndex == i
                         ? FontWeight.w700

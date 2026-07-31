@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/widgets/deadline_badge.dart';
+
+Widget _wrap(Widget child) {
+  return MaterialApp(
+    locale: const Locale('zh'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(body: child),
+  );
+}
 
 void main() {
   group('DeadlineBadge', () {
     testWidgets('shows "今天" when deadline is today', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DeadlineBadge(
-              deadline: DateTime.now(),
-            ),
-          ),
-        ),
+        _wrap(DeadlineBadge(deadline: DateTime.now())),
       );
 
       expect(find.text('今天'), findsOneWidget);
@@ -21,11 +25,9 @@ void main() {
 
     testWidgets('shows "明天" when deadline is tomorrow', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DeadlineBadge(
-              deadline: DateTime.now().add(const Duration(days: 1)),
-            ),
+        _wrap(
+          DeadlineBadge(
+            deadline: DateTime.now().add(const Duration(days: 1)),
           ),
         ),
       );
@@ -35,11 +37,9 @@ void main() {
 
     testWidgets('shows "還有 N 天" for future dates', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DeadlineBadge(
-              deadline: DateTime.now().add(const Duration(days: 5)),
-            ),
+        _wrap(
+          DeadlineBadge(
+            deadline: DateTime.now().add(const Duration(days: 5)),
           ),
         ),
       );
@@ -49,11 +49,9 @@ void main() {
 
     testWidgets('shows "已逾期" for past dates', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: DeadlineBadge(
-              deadline: DateTime.now().subtract(const Duration(days: 2)),
-            ),
+        _wrap(
+          DeadlineBadge(
+            deadline: DateTime.now().subtract(const Duration(days: 2)),
           ),
         ),
       );

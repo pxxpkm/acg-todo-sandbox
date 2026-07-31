@@ -6,6 +6,7 @@ import 'package:acg_todo/core/utils/score_utils.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/tags_editor.dart';
@@ -68,9 +69,9 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
     final ok = await notifier.updateTitle(widget.itemId, _title.text);
     if (!ok) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('標題不可為空')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).titleRequired)),
+        );
       }
       return;
     }
@@ -84,12 +85,16 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final item = ref
         .watch(itemsNotifierProvider)
         .where((i) => i.id == widget.itemId)
         .firstOrNull;
     if (item == null) {
-      return const Padding(padding: EdgeInsets.all(24), child: Text('項目不存在'));
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(l10n.itemNotFound),
+      );
     }
     _ensureFrom(item);
     final suggestions = ref.read(itemsRepositoryProvider).allTags();
@@ -102,24 +107,24 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              '編輯項目',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            Text(
+              l10n.editItem,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _title,
-              decoration: const InputDecoration(
-                labelText: '標題',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.title,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: const InputDecoration(
-                labelText: '類型',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.type,
+                border: const OutlineInputBorder(),
               ),
               items: [
                 for (final c in ItemCategory.values)
@@ -133,23 +138,35 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             const SizedBox(height: 12),
             TextField(
               controller: _unit,
-              decoration: const InputDecoration(
-                labelText: '單位（集/卷/章…）',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.unitLabel,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _status,
-              decoration: const InputDecoration(
-                labelText: '狀態',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.status,
+                border: const OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'in_progress', child: Text('進行中')),
-                DropdownMenuItem(value: 'paused', child: Text('暫停')),
-                DropdownMenuItem(value: 'dropped', child: Text('棄坑')),
-                DropdownMenuItem(value: 'completed', child: Text('已完成')),
+              items: [
+                DropdownMenuItem(
+                  value: 'in_progress',
+                  child: Text(l10n.statusInProgress),
+                ),
+                DropdownMenuItem(
+                  value: 'paused',
+                  child: Text(l10n.statusPaused),
+                ),
+                DropdownMenuItem(
+                  value: 'dropped',
+                  child: Text(l10n.statusDropped),
+                ),
+                DropdownMenuItem(
+                  value: 'completed',
+                  child: Text(l10n.statusCompleted),
+                ),
               ],
               onChanged: (v) {
                 if (v == null) return;
@@ -158,15 +175,21 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             ),
             const SizedBox(height: 8),
             Text(
-              '置頂層級',
+              l10n.pinLevel,
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 6),
             SegmentedButton<PinTier>(
-              segments: const [
-                ButtonSegment(value: PinTier.none, label: Text('無')),
-                ButtonSegment(value: PinTier.watching, label: Text('正在追')),
-                ButtonSegment(value: PinTier.priority, label: Text('優先追')),
+              segments: [
+                ButtonSegment(value: PinTier.none, label: Text(l10n.pinNone)),
+                ButtonSegment(
+                  value: PinTier.watching,
+                  label: Text(l10n.pinWatching),
+                ),
+                ButtonSegment(
+                  value: PinTier.priority,
+                  label: Text(l10n.pinPriority),
+                ),
               ],
               selected: {item.pinTier},
               onSelectionChanged: (s) async {
@@ -177,7 +200,9 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             ),
             const SizedBox(height: 12),
             Text(
-              '我的評分${_userScore != null ? '：${formatUserScore(_userScore!)}' : '：未評'}',
+              _userScore != null
+                  ? l10n.myScoreWithValue(formatUserScore(_userScore!))
+                  : l10n.myScoreUnrated,
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             Slider(
@@ -192,12 +217,12 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: () => setState(() => _userScore = null),
-                child: const Text('清除評分'),
+                child: Text(l10n.clearScore),
               ),
             ),
             const SizedBox(height: 4),
             Text(
-              '標籤',
+              l10n.tags,
               style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 6),
@@ -209,7 +234,7 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
             if (item.score != null) ...[
               const SizedBox(height: 12),
               Text(
-                '站點評分 ★ ${item.score!.toStringAsFixed(1)}（唯讀）',
+                l10n.siteScoreReadonly(item.score!.toStringAsFixed(1)),
                 style: TextStyle(fontSize: 12, color: AppColors.textMuted),
               ),
             ],
@@ -218,10 +243,10 @@ class _ItemEditorBodyState extends ConsumerState<_ItemEditorBody> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
+                  child: Text(l10n.cancel),
                 ),
                 const Spacer(),
-                FilledButton(onPressed: _save, child: const Text('儲存')),
+                FilledButton(onPressed: _save, child: Text(l10n.save)),
               ],
             ),
           ],

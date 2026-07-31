@@ -7,6 +7,7 @@ import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/core/utils/poster_url.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 
 class ManualEntryPage extends ConsumerStatefulWidget {
@@ -69,6 +70,7 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppScaffold(
       body: SafeArea(
         child: Column(
@@ -81,9 +83,9 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
-                  const Text(
-                    '手動建立',
-                    style: TextStyle(
+                  Text(
+                    l10n.manualCreateTitle,
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                     ),
@@ -97,7 +99,7 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                   padding: const EdgeInsets.all(20),
                   children: [
                     // Category picker
-                    const Text('類別', style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text(l10n.category, style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
@@ -134,13 +136,13 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                     const SizedBox(height: 24),
 
                     // Title
-                    const Text('標題 *',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text(l10n.titleRequiredLabel,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _titleController,
                       decoration: InputDecoration(
-                        hintText: '作品名稱',
+                        hintText: l10n.titleHint,
                         filled: true,
                         fillColor: AppColors.paperElevated,
                         border: OutlineInputBorder(
@@ -153,8 +155,8 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                     const SizedBox(height: 24),
 
                     // Poster URL
-                    const Text('海報圖片網址（選填）',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text(l10n.posterUrlOptional,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _posterUrlController,
@@ -172,14 +174,17 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                     const SizedBox(height: 24),
 
                     // Total units
-                    Text('總共${_category.unitLabel == '%' ? '（百分比）' : '有幾'}${_category.unitLabel}（選填）',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text(
+                        _category.unitLabel == '%'
+                            ? l10n.totalUnitsPercentOptional
+                            : l10n.totalUnitsOptional(_category.unitLabel),
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     TextField(
                       controller: _totalController,
                       keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        hintText: '例如：12',
+                        hintText: l10n.example12,
                         filled: true,
                         fillColor: AppColors.paperElevated,
                         border: OutlineInputBorder(
@@ -192,8 +197,8 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                     const SizedBox(height: 24),
 
                     // Deadline
-                    const Text('限期（選填）',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    Text(l10n.deadlineOptional,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 8),
                     GestureDetector(
                       onTap: _pickDeadline,
@@ -210,7 +215,7 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                             Text(
                               _deadline != null
                                   ? '${_deadline!.year}/${_deadline!.month}/${_deadline!.day}'
-                                  : '選擇日期',
+                                  : l10n.pickDate,
                               style: TextStyle(
                                 color: _deadline != null
                                     ? Colors.white
@@ -237,9 +242,9 @@ class _ManualEntryPageState extends ConsumerState<ManualEntryPage> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
-                        '建立項目',
-                        style: TextStyle(
+                      child: Text(
+                        l10n.createItem,
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),

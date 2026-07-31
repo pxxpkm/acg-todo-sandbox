@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
 
 /// Paper-gallery search result row.
@@ -26,6 +27,7 @@ class SearchResultTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.paperElevated,
@@ -89,7 +91,7 @@ class SearchResultTile extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  '在架上',
+                  l10n.onShelf,
                   style: AppTypography.micro.copyWith(
                     color: AppColors.success,
                     fontWeight: FontWeight.w700,
@@ -102,7 +104,7 @@ class SearchResultTile extends StatelessWidget {
                 icon: const Icon(Icons.add_circle_outline),
                 color: AppColors.accent,
                 iconSize: 28,
-                tooltip: '新增',
+                tooltip: l10n.add,
               ),
           ],
         ),

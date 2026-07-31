@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/domain/entities/folder.dart';
 import 'package:acg_todo/domain/entities/item.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
 
 class FolderTile extends StatelessWidget {
@@ -25,6 +27,7 @@ class FolderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final color = folder.colorValue != null
         ? Color(folder.colorValue!)
         : AppColors.manga;
@@ -68,7 +71,7 @@ class FolderTile extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        folder.name,
+                        displayFolderName(l10n, folder),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(

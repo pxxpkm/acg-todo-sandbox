@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
@@ -15,6 +16,7 @@ import 'package:acg_todo/core/utils/score_utils.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/pages/item_detail/detail_layout.dart';
 import 'package:acg_todo/presentation/pages/item_detail/detail_paper_section.dart';
 import 'package:acg_todo/presentation/pages/item_detail/detail_progress_card.dart';
@@ -126,24 +128,25 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     });
   }
 
-  String _remindLabel(Item item) {
+  String _remindLabel(AppLocalizations l10n, Item item) {
     switch (item.deadlineRemindMode) {
       case 'off':
-        return '不提醒';
+        return l10n.remindOff;
       case 'custom':
-        return '自訂 ${item.customDeadlineOffsets ?? ''}';
+        return l10n.remindCustom(item.customDeadlineOffsets ?? '');
       default:
-        return '使用全域提醒日';
+        return l10n.remindGlobal;
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final items = ref.watch(itemsNotifierProvider);
     final item = items.where((i) => i.id == widget.itemId).firstOrNull;
 
     if (item == null) {
-      return const Scaffold(body: Center(child: Text('項目不存在')));
+      return Scaffold(body: Center(child: Text(l10n.itemNotFound)));
     }
 
     final color = AppColors.getTypeColor(item.type);
@@ -224,6 +227,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   }
 
   Widget _buildAppBar(Item item) {
+    final l10n = AppLocalizations.of(context);
     return Material(
       color: AppColors.paperBg.withValues(alpha: 0.96),
       child: SizedBox(
@@ -252,12 +256,12 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
             ),
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: '編輯項目',
+              tooltip: l10n.editItem,
               onPressed: () => showItemEditorSheet(context, ref, item: item),
             ),
             IconButton(
               icon: const Icon(Icons.delete_outline),
-              tooltip: '刪除',
+              tooltip: l10n.delete,
               onPressed: () async {
                 await ref
                     .read(itemsNotifierProvider.notifier)
@@ -389,13 +393,6 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     );
   }
 
-  static String _statusLabel(String status) => switch (status) {
-    'completed' => '已完成',
-    'paused' => '暫停',
-    'dropped' => '棄坑',
-    _ => '進行中',
-  };
-
   Future<void> _cycleStatus(Item item) async {
     const order = ['in_progress', 'paused', 'dropped', 'completed'];
     final i = order.indexOf(item.status);
@@ -413,6 +410,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   }
 
   Future<void> _pickStatus(Item item) async {
+    final l10n = AppLocalizations.of(context);
     final picked = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.paperElevated,
@@ -428,7 +426,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               'completed',
             ])
               ListTile(
-                title: Text(_statusLabel(s)),
+                title: Text(statusLabel(l10n, s)),
                 trailing: item.status == s
                     ? Icon(Icons.check, color: AppColors.success)
                     : null,
@@ -443,6 +441,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
   }
 
   Future<void> _pickPin(Item item) async {
+    final l10n = AppLocalizations.of(context);
     final picked = await showModalBottomSheet<PinTier>(
       context: context,
       backgroundColor: AppColors.paperElevated,
@@ -456,7 +455,11 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                 leading: Icon(
                   t.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
                 ),
-                title: Text(t == PinTier.none ? '不釘選' : t.label),
+                title: Text(
+                  t == PinTier.none
+                      ? l10n.unpinAction
+                      : pinTierLabel(l10n, t),
+                ),
                 trailing: item.pinTier == t
                     ? Icon(Icons.check, color: AppColors.success)
                     : null,
@@ -470,17 +473,18 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     await ref.read(itemsNotifierProvider.notifier).setPinTier(item.id, picked);
   }
 
-  String? _lastProgressLabel(Item item) {
+  String? _lastProgressLabel(AppLocalizations l10n, Item item) {
     final at = item.lastProgressAt;
     if (at == null) return null;
     final days = DateTime.now().difference(at).inDays;
-    if (days <= 0) return '上次進度 · 今天';
-    if (days == 1) return '上次進度 · 昨天';
-    if (days < 30) return '上次進度 · $days 天前';
-    return '上次進度 · ${app_date.DateUtils.formatDate(at)}';
+    if (days <= 0) return l10n.lastProgressToday;
+    if (days == 1) return l10n.lastProgressYesterday;
+    if (days < 30) return l10n.lastProgressDaysAgo(days);
+    return l10n.lastProgressOn(app_date.DateUtils.formatDate(at));
   }
 
   Widget _buildHeader(Item item, Color color) {
+    final l10n = AppLocalizations.of(context);
     ref.watch(dailyGoalTickProvider);
     final s2t = ref.watch(goalSettingsStoreProvider).titleSimpToTrad;
 
@@ -498,7 +502,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               accent: color,
             ),
             PaperFilterChip(
-              label: _statusLabel(item.status),
+              label: statusLabel(l10n, item.status),
               selected: item.status == 'in_progress',
               accent: item.status == 'completed'
                   ? AppColors.success
@@ -509,7 +513,9 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               onLongPress: () => _pickStatus(item),
             ),
             PaperFilterChip(
-              label: item.pinTier == PinTier.none ? '釘選' : item.pinTier.label,
+              label: item.pinTier == PinTier.none
+                  ? l10n.pinAction
+                  : pinTierLabel(l10n, item.pinTier),
               selected: item.pinTier.isPinned,
               accent: AppColors.lightNovel,
               icon: item.pinTier.isPinned
@@ -536,7 +542,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               ),
             if (item.externalUrl != null)
               PaperFilterChip(
-                label: '連結',
+                label: l10n.link,
                 selected: false,
                 accent: color,
                 icon: Icons.open_in_new,
@@ -549,8 +555,8 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               ),
             PaperFilterChip(
               label: item.userScore != null
-                  ? '我的 ${formatUserScore(item.userScore!)}'
-                  : '我的評分',
+                  ? l10n.myScoreValue(formatUserScore(item.userScore!))
+                  : l10n.myScore,
               selected: item.userScore != null,
               accent: AppColors.lightNovel,
               onTap: () => showUserScoreEditor(context, ref, item: item),
@@ -591,6 +597,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     bool hasTotal,
     int? total,
   ) {
+    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(itemsNotifierProvider.notifier);
     return DetailProgressCard(
       item: item,
@@ -613,7 +620,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                   .where((i) => i.id == item.id)
                   .firstOrNull;
               final label = updated != null
-                  ? '${updated.currentUnits}/${updated.totalUnits ?? '?'} ${updated.unitLabel}'
+                  ? '${updated.currentUnits}/${updated.totalUnits ?? '?'} ${displayUnitLabel(l10n, updated.unitLabel)}'
                   : '+1';
               playProgressJuice(
                 context,
@@ -623,7 +630,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
               );
             }
           : null,
-      lastProgressLabel: _lastProgressLabel(item),
+      lastProgressLabel: _lastProgressLabel(l10n, item),
       onBookmarkHere: () => notifier.bookmarkItem(item.id, item.currentUnits),
       onJumpToBookmark: item.bookmarkUnits != null
           ? () => notifier.updateProgress(item.id, item.bookmarkUnits!)
@@ -633,23 +640,26 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
 
   /// Merged about + manage (single column under centered poster).
   Widget _buildInfoPanel(Item item, Color color) {
+    final l10n = AppLocalizations.of(context);
     final folders = ref.watch(foldersNotifierProvider);
-    final folderName = item.folderId == null
-        ? '未分類'
-        : (folders.where((f) => f.id == item.folderId).firstOrNull?.name ??
-              '未分類');
+    final folder = item.folderId == null
+        ? null
+        : folders.where((f) => f.id == item.folderId).firstOrNull;
+    final folderName = folder == null
+        ? l10n.uncategorized
+        : displayFolderName(l10n, folder);
     final deadlineLabel = item.deadline == null
-        ? '未設定限期'
+        ? l10n.noDeadline
         : '${app_date.DateUtils.formatDate(item.deadline!)} · '
-              '${app_date.DateUtils.formatCountdown(item.deadline!)} · '
-              '${_remindLabel(item)}';
+              '${formatCountdownL10n(l10n, item.deadline!)} · '
+              '${_remindLabel(l10n, item)}';
     final hasSummary = item.summary != null && item.summary!.isNotEmpty;
 
     final summaryBlock = hasSummary
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const DetailSectionLabel('簡介'),
+              DetailSectionLabel(l10n.sectionSummary),
               const SizedBox(height: 4),
               Text(
                 item.summary!,
@@ -675,7 +685,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
                     child: Text(
-                      _summaryExpanded ? '收起' : '展開',
+                      _summaryExpanded ? l10n.collapse : l10n.expand,
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -687,7 +697,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     final tagsBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const DetailSectionLabel('標籤'),
+        DetailSectionLabel(l10n.sectionTags),
         const SizedBox(height: 6),
         TagsEditor(
           tags: item.tags,
@@ -702,7 +712,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     final remarkBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const DetailSectionLabel('備註'),
+        DetailSectionLabel(l10n.sectionNotes),
         const SizedBox(height: 6),
         TextField(
           controller: _remarkController,
@@ -711,7 +721,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
           minLines: 2,
           style: AppTypography.body.copyWith(fontSize: 13),
           decoration: InputDecoration(
-            hintText: '進度備忘、連結、感想…',
+            hintText: l10n.notesHint,
             isDense: true,
             filled: true,
             fillColor: AppColors.paperSurface,
@@ -739,9 +749,13 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
             child: Text(
               [
                 if (item.createdAt != null)
-                  '加入 ${app_date.DateUtils.formatDate(item.createdAt!)}',
+                  l10n.addedOn(
+                    app_date.DateUtils.formatDate(item.createdAt!),
+                  ),
                 if (item.completedAt != null)
-                  '完成 ${app_date.DateUtils.formatDate(item.completedAt!)}',
+                  l10n.completedOn(
+                    app_date.DateUtils.formatDate(item.completedAt!),
+                  ),
               ].join(' · '),
               style: AppTypography.micro.copyWith(color: AppColors.inkMuted),
             ),
@@ -754,7 +768,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
           child: _ManageMiniCard(
             icon: Icons.folder_outlined,
             color: color,
-            title: '資料夾',
+            title: l10n.folder,
             subtitle: folderName,
             onTap: () => showMoveToFolderSheet(
               context,
@@ -769,7 +783,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
           child: _ManageMiniCard(
             icon: Icons.event_outlined,
             color: color,
-            title: '限期',
+            title: l10n.deadline,
             subtitle: deadlineLabel,
             onTap: () => showDeadlineEditor(
               context,
@@ -785,7 +799,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     );
 
     return DetailPaperSection(
-      title: '詳情',
+      title: l10n.details,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -816,6 +830,7 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
     required int? total,
     required bool isComplete,
   }) {
+    final l10n = AppLocalizations.of(context);
     return FilledButton(
       onPressed: isComplete
           ? () => ref.read(itemsNotifierProvider.notifier).uncomplete(item.id)
@@ -829,7 +844,9 @@ class _ItemDetailPageState extends ConsumerState<ItemDetailPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       child: Text(
-        isComplete ? '取消完成' : (hasTotal ? '標記完成' : '先設總量'),
+        isComplete
+            ? l10n.uncomplete
+            : (hasTotal ? l10n.markComplete : l10n.setTotalFirst),
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
       ),
     );

@@ -6,11 +6,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/core/utils/item_display.dart';
 import 'package:acg_todo/core/utils/poster_url.dart';
 import 'package:acg_todo/domain/entities/item.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/home_hero_pool.dart';
 import 'package:acg_todo/presentation/pages/item_detail/poster_fullscreen_dialog.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
@@ -144,9 +146,14 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     }
     ref.read(dailyGoalTickProvider.notifier).state++;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(isPinned ? '已改回每日主視覺' : '已設「${item.title}」為主頁海報'),
+        content: Text(
+          isPinned
+              ? l10n.heroUnpinnedDaily
+              : l10n.heroPinnedSnack(item.title),
+        ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 1200),
       ),
@@ -238,6 +245,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     ref.watch(dailyGoalTickProvider);
     final store = ref.watch(goalSettingsStoreProvider);
     final s2t = store.titleSimpToTrad;
@@ -418,7 +426,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                             child: Center(
                               child: _HeroNavButton(
                                 icon: Icons.chevron_left_rounded,
-                                tooltip: '上一張海報',
+                                tooltip: l10n.prevPoster,
                                 onTap: () => _step(-1, pool, hero),
                               ),
                             ),
@@ -430,7 +438,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                             child: Center(
                               child: _HeroNavButton(
                                 icon: Icons.chevron_right_rounded,
-                                tooltip: '下一張海報',
+                                tooltip: l10n.nextPoster,
                                 onTap: () => _step(1, pool, hero),
                               ),
                             ),
@@ -459,8 +467,11 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                             children: [
                               Text(
                                 canNav
-                                    ? 'Cover Flow  ·  ${heroIndex + 1}/${pool.length}'
-                                    : '今日主視覺',
+                                    ? l10n.coverFlowLabel(
+                                        heroIndex + 1,
+                                        pool.length,
+                                      )
+                                    : l10n.todaysHero,
                                 style: AppTypography.micro.copyWith(
                                   color: Colors.white54,
                                   letterSpacing: 0.8,
@@ -478,7 +489,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                 ),
                               ),
                               Text(
-                                '${hero.currentUnits}/${hero.totalUnits ?? '?'} ${hero.unitLabel}',
+                                '${hero.currentUnits}/${hero.totalUnits ?? '?'} ${displayUnitLabel(l10n, hero.unitLabel)}',
                                 style: AppTypography.caption.copyWith(
                                   color: Colors.white70,
                                 ),
@@ -490,7 +501,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                     child: _HeroBtn(
                                       filled: true,
                                       icon: Icons.casino_outlined,
-                                      label: '抽海報',
+                                      label: l10n.posterGacha,
                                       onTap: () => showPosterGachaDialog(
                                         context,
                                         items: widget.items,
@@ -503,7 +514,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                     child: _HeroBtn(
                                       filled: false,
                                       icon: Icons.play_arrow_rounded,
-                                      label: '開啟',
+                                      label: l10n.open,
                                       onTap: () => widget.onOpenItem(hero),
                                     ),
                                   ),
@@ -513,7 +524,9 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                     icon: isHeroPinned
                                         ? Icons.push_pin
                                         : Icons.push_pin_outlined,
-                                    label: isHeroPinned ? '已固定' : '固定',
+                                    label: isHeroPinned
+                                        ? l10n.heroPinned
+                                        : l10n.pinHero,
                                     compact: true,
                                     onTap: () => _togglePinHero(hero),
                                   ),
@@ -522,7 +535,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                     _HeroBtn(
                                       filled: false,
                                       icon: Icons.add,
-                                      label: '+1',
+                                      label: l10n.plusOne,
                                       compact: true,
                                       onTap: () =>
                                           widget.onIncrement!(hero),
@@ -663,6 +676,7 @@ class _EmptyHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
@@ -679,21 +693,24 @@ class _EmptyHero extends StatelessWidget {
             color: AppColors.accent.withValues(alpha: 0.75),
           ),
           const SizedBox(height: 14),
-          Text('架上還沒有作品', style: AppTypography.title.copyWith(fontSize: 18)),
+          Text(
+            l10n.libraryEmptyTitle,
+            style: AppTypography.title.copyWith(fontSize: 18),
+          ),
           const SizedBox(height: 8),
           Text(
-            '加入作品後，這裡會成為今日主視覺',
+            l10n.heroEmptyHint,
             style: AppTypography.caption,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 18),
-          FilledButton(onPressed: onSearch, child: const Text('搜尋並加入')),
+          FilledButton(onPressed: onSearch, child: Text(l10n.searchAndAdd)),
           if (onGacha != null) ...[
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: onGacha,
               icon: const Icon(Icons.casino_outlined, size: 18),
-              label: const Text('抽海報'),
+              label: Text(l10n.posterGacha),
             ),
           ],
         ],

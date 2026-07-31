@@ -7,6 +7,7 @@ import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/core/utils/web_file_io.dart';
 import 'package:acg_todo/data/repositories/library_backup_repository.dart';
 import 'package:acg_todo/domain/services/library_backup_service.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
@@ -71,7 +72,7 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
       setState(() {
         _jsonSource = null;
         _preview = null;
-        _error = '無法讀取備份：$e';
+        _error = AppLocalizations.of(context).errorReadBackup('$e');
       });
     }
   }
@@ -90,7 +91,8 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
       _pasteController.text = text;
       _previewFrom(text);
     } catch (e) {
-      setState(() => _error = '選檔失敗：$e');
+      setState(() =>
+          _error = AppLocalizations.of(context).errorPickFile('$e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -99,7 +101,9 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
   void _fromPaste() {
     final t = _pasteController.text.trim();
     if (t.isEmpty) {
-      setState(() => _error = '請先貼上 JSON 內容');
+      setState(
+        () => _error = AppLocalizations.of(context).errorPasteEmpty,
+      );
       return;
     }
     _previewFrom(t);
@@ -108,27 +112,29 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
   Future<void> _confirmImport() async {
     final json = _jsonSource;
     if (json == null) return;
+    final l10n = AppLocalizations.of(context);
 
     if (_mode == BackupImportMode.replace) {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('取代本機資料？'),
-          content: const Text(
-            '將清除本機全部作品後寫入備份，無法復原。確定繼續？',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('確定取代'),
-            ),
-          ],
-        ),
+        builder: (ctx) {
+          final dlg = AppLocalizations.of(ctx);
+          return AlertDialog(
+            title: Text(dlg.replaceLocalTitle),
+            content: Text(dlg.replaceLocalBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(dlg.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: Text(dlg.confirmReplace),
+              ),
+            ],
+          );
+        },
       );
       if (ok != true) return;
     }
@@ -149,21 +155,22 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
         SnackBar(
           content: Text(
             _mode == BackupImportMode.replace
-                ? '已還原：${result.itemsAdded} 部作品'
-                : '已合併：新增 ${result.itemsAdded}、更新 ${result.itemsMerged}',
+                ? l10n.restoredN(result.itemsAdded)
+                : l10n.mergedN(result.itemsAdded, result.itemsMerged),
           ),
         ),
       );
     } catch (e) {
       setState(() {
         _busy = false;
-        _error = '匯入失敗：$e';
+        _error = AppLocalizations.of(context).errorImportGeneric('$e');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
@@ -183,10 +190,10 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text('匯入備份', style: AppTypography.title),
+            Text(l10n.importBackupTitle, style: AppTypography.title),
             const SizedBox(height: 8),
             Text(
-              '用於合併另一個瀏覽器網址（port）的庫，或還原 JSON 備份。',
+              l10n.importBackupDesc,
               style: AppTypography.caption,
             ),
             const SizedBox(height: 16),
@@ -196,7 +203,7 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _busy ? null : _pickFile,
                     icon: const Icon(Icons.upload_file, size: 18),
-                    label: const Text('選擇 JSON 檔'),
+                    label: Text(l10n.pickJsonFile),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -204,7 +211,7 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
                   child: OutlinedButton.icon(
                     onPressed: _busy ? null : _fromPaste,
                     icon: const Icon(Icons.content_paste, size: 18),
-                    label: const Text('解析貼上內容'),
+                    label: Text(l10n.parsePasted),
                   ),
                 ),
               ],
@@ -213,8 +220,8 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
             TextField(
               controller: _pasteController,
               maxLines: 5,
-              decoration: const InputDecoration(
-                hintText: '或在此貼上備份 JSON…',
+              decoration: InputDecoration(
+                hintText: l10n.pasteJsonHint,
                 alignLabelWithHint: true,
               ),
               style: AppTypography.micro.copyWith(
@@ -223,19 +230,19 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
               ),
             ),
             const SizedBox(height: 12),
-            Text('模式', style: AppTypography.caption),
+            Text(l10n.mode, style: AppTypography.caption),
             const SizedBox(height: 4),
             SegmentedButton<BackupImportMode>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: BackupImportMode.merge,
-                  label: Text('合併'),
-                  icon: Icon(Icons.merge_type, size: 16),
+                  label: Text(l10n.merge),
+                  icon: const Icon(Icons.merge_type, size: 16),
                 ),
                 ButtonSegment(
                   value: BackupImportMode.replace,
-                  label: Text('取代'),
-                  icon: Icon(Icons.warning_amber, size: 16),
+                  label: Text(l10n.replace),
+                  icon: const Icon(Icons.warning_amber, size: 16),
                 ),
               ],
               selected: {_mode},
@@ -259,8 +266,8 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
                     },
               title: Text(
                 _mode == BackupImportMode.merge
-                    ? '一併合併每日進度（目標設定保留本機）'
-                    : '一併還原目標與進度設定',
+                    ? l10n.mergeProgressKeepGoals
+                    : l10n.restoreGoalsAndProgress,
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkPrimary,
                 ),
@@ -285,12 +292,13 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
                 ),
                 child: Text(
                   _mode == BackupImportMode.replace
-                      ? '將寫入 ${_preview!.itemsToWrite.length} 部作品、'
-                          '${_preview!.foldersToWrite.length} 個資料夾'
-                      : '新增 ${_preview!.itemsAdded} · '
-                          '合併更新 ${_preview!.itemsMerged} · '
-                          '未變 ${_preview!.itemsUnchanged} · '
-                          '新資料夾 ${_preview!.foldersAdded}',
+                      ? l10n.previewWriteN(_preview!.itemsToWrite.length)
+                      : l10n.previewMergeDetail(
+                          _preview!.itemsAdded,
+                          _preview!.itemsMerged,
+                          _preview!.itemsUnchanged,
+                          _preview!.foldersAdded,
+                        ),
                   style: AppTypography.body.copyWith(fontSize: 13),
                 ),
               ),
@@ -304,12 +312,12 @@ class _BackupImportSheetState extends ConsumerState<BackupImportSheet> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('確認匯入'),
+                  : Text(l10n.confirmImport),
             ),
             const SizedBox(height: 8),
             TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
-              child: const Text('取消'),
+              child: Text(l10n.cancel),
             ),
           ],
         ),
@@ -328,13 +336,14 @@ Future<void> exportLibraryBackup(WidgetRef ref, BuildContext context) async {
       .split('.')
       .first;
   final name = 'acg-todo-backup-$stamp.json';
+  final l10n = AppLocalizations.of(context);
   try {
     await downloadTextFile(name, json);
     await ref.read(goalSettingsStoreProvider).markBackupExported();
     ref.read(dailyGoalTickProvider.notifier).state++;
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已下載 $name')),
+        SnackBar(content: Text(l10n.downloadedName(name))),
       );
     }
   } catch (_) {
@@ -343,8 +352,8 @@ Future<void> exportLibraryBackup(WidgetRef ref, BuildContext context) async {
     ref.read(dailyGoalTickProvider.notifier).state++;
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('無法下載檔案，已複製完整 JSON 到剪貼簿'),
+        SnackBar(
+          content: Text(l10n.downloadFailedCopied),
         ),
       );
     }

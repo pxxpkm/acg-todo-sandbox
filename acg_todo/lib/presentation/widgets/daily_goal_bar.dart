@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/domain/services/multi_goal_service.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 
 /// Compact by default: primary goal only; expand for rest + suggestions.
@@ -82,7 +83,7 @@ class _DailyGoalBarState extends ConsumerState<DailyGoalBar> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    '建議',
+                    AppLocalizations.of(context).suggest,
                     style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                   ),
                   for (final item in snap.suggestions)

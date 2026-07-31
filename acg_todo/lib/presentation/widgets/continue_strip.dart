@@ -5,6 +5,7 @@ import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/entities/item.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/continue_item_badges.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/widgets/poster_card.dart';
@@ -26,6 +27,7 @@ class ContinueStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (items.isEmpty) return const SizedBox.shrink();
 
+    final l10n = AppLocalizations.of(context);
     final staleDays = ref.watch(notificationSettingsProvider).staleDays;
     final hasPinnedFill = items.any((i) => i.isPinned);
 
@@ -73,7 +75,7 @@ class ContinueStrip extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
           child: Text(
-            hasPinnedFill ? '最近進度 · 含釘選' : '依最近進度排序',
+            hasPinnedFill ? l10n.continueWithPins : l10n.continueRecent,
             style: AppTypography.micro.copyWith(color: AppColors.inkMuted),
           ),
         ),

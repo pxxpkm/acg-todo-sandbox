@@ -13,6 +13,8 @@ import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
 import 'package:acg_todo/domain/services/item_sort_service.dart';
+import 'package:acg_todo/core/l10n/locale_settings.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/home_item_query.dart';
 import 'package:acg_todo/presentation/home/home_layout.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
@@ -188,22 +190,26 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   Future<void> _deleteSelected() async {
     if (_selectedIds.isEmpty) return;
     final n = _selectedIds.length;
+    final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('批量刪除'),
-        content: Text('確定刪除 $n 個項目？無法復原。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('刪除', style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final dlg = AppLocalizations.of(ctx);
+        return AlertDialog(
+          title: Text(dlg.batchDeleteTitle),
+          content: Text(dlg.batchDeleteBody(n)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(dlg.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(dlg.delete, style: TextStyle(color: AppColors.danger)),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true) return;
     await ref
@@ -212,33 +218,40 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     if (!mounted) return;
     _exitSelection();
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已刪除 $n 項'), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Text(l10n.deletedNItems(n)),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
   Future<void> _confirmDeleteOne(Item item) async {
+    final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('刪除項目'),
-        content: Text('確定刪除「${item.title}」？無法復原。'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('刪除', style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final dlg = AppLocalizations.of(ctx);
+        return AlertDialog(
+          title: Text(dlg.deleteItemTitle),
+          content: Text(dlg.deleteItemBody(item.title)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(dlg.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(dlg.delete, style: TextStyle(color: AppColors.danger)),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true) return;
     await ref.read(itemsNotifierProvider.notifier).deleteItem(item.id);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('已刪除'), behavior: SnackBarBehavior.floating),
+      SnackBar(content: Text(l10n.deleted), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -291,10 +304,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         .read(itemsNotifierProvider.notifier)
         .reorderVisibleItems(reordered);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('已更新書架順序（手動排序）'),
-        duration: Duration(milliseconds: 900),
+      SnackBar(
+        content: Text(l10n.shelfOrderUpdated),
+        duration: const Duration(milliseconds: 900),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -303,10 +317,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   Future<void> _setPinTier(Item item, PinTier tier) async {
     await ref.read(itemsNotifierProvider.notifier).setPinTier(item.id, tier);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     final msg = switch (tier) {
-      PinTier.watching => '已釘選到正在追',
-      PinTier.priority => '已釘選到優先追',
-      PinTier.none => '已取消置頂',
+      PinTier.watching => l10n.pinnedToWatching,
+      PinTier.priority => l10n.pinnedToPriority,
+      PinTier.none => l10n.unpinned,
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -382,17 +397,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         .read(itemsNotifierProvider.notifier)
         .moveToFolder(item.id, folderId);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     final name = folderId == null
-        ? '未分類'
+        ? l10n.uncategorized
         : (ref
                   .read(foldersNotifierProvider)
                   .where((f) => f.id == folderId)
                   .firstOrNull
                   ?.name ??
-              '資料夾');
+              l10n.folder);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已移至「$name」'),
+        content: Text(l10n.movedToFolder(name)),
         duration: const Duration(milliseconds: 900),
         behavior: SnackBarBehavior.floating,
       ),
@@ -403,9 +419,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     await ref.read(goalSettingsStoreProvider).pinHomeHero(item.id);
     ref.read(dailyGoalTickProvider.notifier).state++;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已設「${item.title}」為主頁海報'),
+        content: Text(l10n.setAsHomeHero(item.title)),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 1200),
       ),
@@ -419,173 +436,184 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // ── 快捷（書架長按主路徑；牆 ⋮ 同樣可用）──
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    item.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.caption.copyWith(
-                      color: AppColors.inkMuted,
-                      fontWeight: FontWeight.w600,
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // ── Quick actions (shelf long-press; wall ⋮ same) ──
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      item.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.caption.copyWith(
+                        color: AppColors.inkMuted,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              ListTile(
-                leading: Icon(Icons.add_circle_outline, color: AppColors.accent),
-                title: const Text('+1 進度'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _onIncrement(item);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.open_in_new),
-                title: const Text('打開詳情'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  context.push('/item/${item.id}');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.image_outlined),
-                title: const Text('設為主頁海報'),
-                subtitle: const Text('不改釘選分層 · 只換主頁大海報'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _setAsHomeHero(item);
-                },
-              ),
-              const Divider(height: 8),
-              ListTile(
-                leading: const Icon(Icons.folder_outlined),
-                title: const Text('移到資料夾'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openMoveSheet(item);
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.local_fire_department,
-                  color: item.pinTier == PinTier.watching
-                      ? AppColors.anime
-                      : null,
-                ),
-                title: Text(
-                  item.pinTier == PinTier.watching ? '✓ 正在追' : '釘選到正在追',
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _setPinTier(
-                    item,
-                    item.pinTier == PinTier.watching
-                        ? PinTier.none
-                        : PinTier.watching,
-                  );
-                },
-              ),
-              ListTile(
-                leading: Icon(
-                  Icons.star,
-                  color: item.pinTier == PinTier.priority
-                      ? AppColors.lightNovel
-                      : null,
-                ),
-                title: Text(
-                  item.pinTier == PinTier.priority ? '✓ 優先追' : '釘選到優先追',
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _setPinTier(
-                    item,
-                    item.pinTier == PinTier.priority
-                        ? PinTier.none
-                        : PinTier.priority,
-                  );
-                },
-              ),
-              if (item.isPinned)
                 ListTile(
-                  leading: const Icon(Icons.push_pin_outlined),
-                  title: const Text('取消置頂'),
+                  leading:
+                      Icon(Icons.add_circle_outline, color: AppColors.accent),
+                  title: Text(l10n.plusOne),
                   onTap: () {
                     Navigator.pop(ctx);
-                    _setPinTier(item, PinTier.none);
+                    _onIncrement(item);
                   },
                 ),
-              ListTile(
-                leading: const Icon(Icons.numbers),
-                title: const Text('改總量'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  showEditTotalUnitsDialog(context, ref, item: item);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.star_half),
-                title: const Text('我的評分'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  showUserScoreEditor(context, ref, item: item);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: const Text('編輯項目…'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  showItemEditorSheet(context, ref, item: item);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.event_outlined),
-                title: const Text('限期與提醒'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openDeadline(item);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.sticky_note_2_outlined),
-                title: const Text('編輯備註'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _editRemark(item);
-                },
-              ),
-              if (item.status == 'completed')
                 ListTile(
-                  leading: const Icon(Icons.undo),
-                  title: const Text('取消完成'),
-                  onTap: () async {
+                  leading: const Icon(Icons.open_in_new),
+                  title: Text(l10n.openDetail),
+                  onTap: () {
                     Navigator.pop(ctx);
-                    await ref
-                        .read(itemsNotifierProvider.notifier)
-                        .uncomplete(item.id);
+                    context.push('/item/${item.id}');
                   },
                 ),
-              ListTile(
-                leading: Icon(Icons.delete_outline, color: AppColors.danger),
-                title: Text('刪除', style: TextStyle(color: AppColors.danger)),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _confirmDeleteOne(item);
-                },
-              ),
-            ],
+                ListTile(
+                  leading: const Icon(Icons.image_outlined),
+                  title: Text(l10n.setHomeHeroMenu),
+                  subtitle: Text(l10n.setHomeHeroMenuHint),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _setAsHomeHero(item);
+                  },
+                ),
+                const Divider(height: 8),
+                ListTile(
+                  leading: const Icon(Icons.folder_outlined),
+                  title: Text(l10n.moveToFolder),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openMoveSheet(item);
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.local_fire_department,
+                    color: item.pinTier == PinTier.watching
+                        ? AppColors.anime
+                        : null,
+                  ),
+                  title: Text(
+                    item.pinTier == PinTier.watching
+                        ? l10n.checkedPinWatching
+                        : l10n.pinToWatching,
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _setPinTier(
+                      item,
+                      item.pinTier == PinTier.watching
+                          ? PinTier.none
+                          : PinTier.watching,
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: Icon(
+                    Icons.star,
+                    color: item.pinTier == PinTier.priority
+                        ? AppColors.lightNovel
+                        : null,
+                  ),
+                  title: Text(
+                    item.pinTier == PinTier.priority
+                        ? l10n.checkedPinPriority
+                        : l10n.pinToPriority,
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _setPinTier(
+                      item,
+                      item.pinTier == PinTier.priority
+                          ? PinTier.none
+                          : PinTier.priority,
+                    );
+                  },
+                ),
+                if (item.isPinned)
+                  ListTile(
+                    leading: const Icon(Icons.push_pin_outlined),
+                    title: Text(l10n.removePin),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _setPinTier(item, PinTier.none);
+                    },
+                  ),
+                ListTile(
+                  leading: const Icon(Icons.numbers),
+                  title: Text(l10n.editTotal),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showEditTotalUnitsDialog(context, ref, item: item);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.star_half),
+                  title: Text(l10n.myScore),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showUserScoreEditor(context, ref, item: item);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: Text(l10n.editItem),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    showItemEditorSheet(context, ref, item: item);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.event_outlined),
+                  title: Text(l10n.deadlineAndReminders),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openDeadline(item);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.sticky_note_2_outlined),
+                  title: Text(l10n.editRemark),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _editRemark(item);
+                  },
+                ),
+                if (item.status == 'completed')
+                  ListTile(
+                    leading: const Icon(Icons.undo),
+                    title: Text(l10n.uncomplete),
+                    onTap: () async {
+                      Navigator.pop(ctx);
+                      await ref
+                          .read(itemsNotifierProvider.notifier)
+                          .uncomplete(item.id);
+                    },
+                  ),
+                ListTile(
+                  leading: Icon(Icons.delete_outline, color: AppColors.danger),
+                  title: Text(
+                    l10n.delete,
+                    style: TextStyle(color: AppColors.danger),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _confirmDeleteOne(item);
+                  },
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -593,28 +621,31 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     final controller = TextEditingController(text: item.remark ?? '');
     final result = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('備註'),
-        content: TextField(
-          controller: controller,
-          maxLines: 5,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: '進度備忘、連結、感想…',
-            border: OutlineInputBorder(),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          title: Text(l10n.sectionNotes),
+          content: TextField(
+            controller: controller,
+            maxLines: 5,
+            autofocus: true,
+            decoration: InputDecoration(
+              hintText: l10n.notesHint,
+              border: const OutlineInputBorder(),
+            ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            child: const Text('儲存'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, controller.text),
+              child: Text(l10n.save),
+            ),
+          ],
+        );
+      },
     );
     if (result == null) return;
     await ref
@@ -634,6 +665,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final items = ref.watch(itemsNotifierProvider);
     final folders = ref.watch(foldersNotifierProvider);
     ref.watch(dailyGoalTickProvider);
@@ -723,7 +755,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                     children: [
                       Expanded(
                         child: Text(
-                          _selectionMode ? '已選 ${_selectedIds.length}' : '媒體庫',
+                          _selectionMode
+                              ? l10n.selectedCount(_selectedIds.length)
+                              : l10n.library,
                           style: AppTypography.display.copyWith(
                             fontSize: _selectionMode ? 20 : 24,
                           ),
@@ -732,14 +766,14 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                       if (_selectionMode) ...[
                         TextButton(
                           onPressed: _exitSelection,
-                          child: const Text('取消'),
+                          child: Text(l10n.cancel),
                         ),
                         TextButton(
                           onPressed: _selectedIds.isEmpty
                               ? null
                               : _deleteSelected,
                           child: Text(
-                            '刪除',
+                            l10n.delete,
                             style: TextStyle(
                               color: _selectedIds.isEmpty
                                   ? AppColors.inkMuted
@@ -766,8 +800,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               ? Icons.grid_view_outlined
                               : Icons.collections_bookmark_outlined,
                           tooltip: store.libraryViewMode == 'shelf'
-                              ? '切換海報牆'
-                              : '切換書櫃',
+                              ? l10n.switchToWall
+                              : l10n.switchToBookshelf,
                           onTap: () async {
                             final next = store.libraryViewMode == 'shelf'
                                 ? 'wall'
@@ -784,8 +818,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 ? Icons.view_week_outlined
                                 : Icons.menu_book_outlined,
                             tooltip: store.libraryShelfStyle == 'spine'
-                                ? '書脊書櫃 · 撳轉封面磚'
-                                : '封面書櫃 · 撳轉書脊排',
+                                ? l10n.shelfStyleSpine
+                                : l10n.shelfStyleFace,
                             onTap: () async {
                               final next = store.libraryShelfStyle == 'spine'
                                   ? 'face'
@@ -797,7 +831,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                             },
                           ),
                         PopupMenuButton<String>(
-                          tooltip: '更多',
+                          tooltip: l10n.more,
                           icon: Icon(
                             Icons.more_horiz,
                             color: AppColors.inkSecondary,
@@ -824,14 +858,17 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                             }
                           },
                           itemBuilder: (ctx) {
+                            final modeLabel = sortModeLabel(l10n, sortMode);
                             final dirLabel = sortMode == HomeSortMode.manual
-                                ? '手動'
-                                : (sortAscending ? '升序' : '降序');
+                                ? l10n.sortManual
+                                : (sortAscending
+                                      ? l10n.sortAscending
+                                      : l10n.sortDescending);
                             return [
                               PopupMenuItem(
                                 enabled: false,
                                 child: Text(
-                                  '排序 · ${sortMode.label} · $dirLabel',
+                                  l10n.sortMenuHeader(modeLabel, dirLabel),
                                   style: AppTypography.micro,
                                 ),
                               ),
@@ -839,7 +876,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 PopupMenuItem(
                                   value: 'sort:${m.name}',
                                   child: Text(
-                                    m == sortMode ? '✓ ${m.label}' : m.label,
+                                    m == sortMode
+                                        ? '✓ ${sortModeLabel(l10n, m)}'
+                                        : sortModeLabel(l10n, m),
                                   ),
                                 ),
                               const PopupMenuDivider(),
@@ -849,8 +888,8 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 child: Text(
                                   !sortAscending &&
                                           sortMode != HomeSortMode.manual
-                                      ? '✓ 降序'
-                                      : '降序',
+                                      ? '✓ ${l10n.sortDescending}'
+                                      : l10n.sortDescending,
                                 ),
                               ),
                               PopupMenuItem(
@@ -859,18 +898,18 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 child: Text(
                                   sortAscending &&
                                           sortMode != HomeSortMode.manual
-                                      ? '✓ 升序'
-                                      : '升序',
+                                      ? '✓ ${l10n.sortAscending}'
+                                      : l10n.sortAscending,
                                 ),
                               ),
                               const PopupMenuDivider(),
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'select',
-                                child: Text('選擇'),
+                                child: Text(l10n.select),
                               ),
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'stats',
-                                child: Text('統計'),
+                                child: Text(l10n.stats),
                               ),
                             ];
                           },
@@ -893,7 +932,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                 onChanged: (_) => setState(() {}),
                                 textInputAction: TextInputAction.search,
                                 decoration: InputDecoration(
-                                  hintText: '搜尋架上作品…',
+                                  hintText: l10n.searchOnShelfHint,
                                   isDense: true,
                                   filled: true,
                                   fillColor: AppColors.paperElevated,
@@ -937,7 +976,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               ),
                               children: [
                                 PaperFilterChip(
-                                  label: '全部',
+                                  label: l10n.all,
                                   selected: _typeFilter == null,
                                   accent: AppColors.inkPrimary,
                                   onTap: () =>
@@ -1005,7 +1044,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                   ),
                                   children: [
                                     PaperFilterChip(
-                                      label: '全部標籤',
+                                      label: l10n.allTags,
                                       selected: _tagFilter == null,
                                       accent: AppColors.inkPrimary,
                                       onTap: () =>
@@ -1013,7 +1052,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                                     ),
                                     const SizedBox(width: 6),
                                     PaperFilterChip(
-                                      label: '無標籤',
+                                      label: l10n.noTags,
                                       selected:
                                           _tagFilter != null &&
                                           _tagFilter!.isEmpty,
@@ -1059,7 +1098,10 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                               child: Text(
-                                '搜尋「${_searchQuery.trim()}」· ${filtered.length} 筆',
+                                l10n.searchResultCount(
+                                  _searchQuery.trim(),
+                                  filtered.length,
+                                ),
                                 style: AppTypography.micro.copyWith(
                                   color: AppColors.inkMuted,
                                 ),
@@ -1089,7 +1131,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
             child: FloatingActionButton.extended(
               onPressed: () => context.push('/search'),
               icon: const Icon(Icons.add),
-              label: const Text('加入架上'),
+              label: Text(l10n.addToShelf),
               backgroundColor: AppColors.accent,
               foregroundColor: Colors.white,
               elevation: 0,
@@ -1364,6 +1406,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Widget _emptyState() {
+    final l10n = AppLocalizations.of(context);
     if (_hasSearch) {
       final q = _searchQuery.trim();
       return Center(
@@ -1377,26 +1420,26 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 Icon(Icons.search_off, size: 56, color: AppColors.inkMuted),
                 const SizedBox(height: 16),
                 Text(
-                  '沒有符合「$q」的作品',
+                  l10n.noMatchForQuery(q),
                   textAlign: TextAlign.center,
                   style: AppTypography.title.copyWith(fontSize: 17),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '試試其他關鍵字，或清除篩選',
+                  l10n.tryOtherKeywords,
                   textAlign: TextAlign.center,
                   style: AppTypography.caption,
                 ),
                 const SizedBox(height: 20),
                 OutlinedButton(
                   onPressed: _closeSearch,
-                  child: const Text('清除搜尋'),
+                  child: Text(l10n.clearSearch),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: () => context.push('/search'),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('去新增'),
+                  label: Text(l10n.goAdd),
                 ),
               ],
             ),
@@ -1430,13 +1473,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               ),
               const SizedBox(height: 16),
               Text(
-                isFolderEmpty ? '這個架子還是空的' : '架上還沒有作品',
+                isFolderEmpty ? l10n.folderEmptyTitle : l10n.libraryEmptyTitle,
                 textAlign: TextAlign.center,
                 style: AppTypography.title.copyWith(fontSize: 17),
               ),
               const SizedBox(height: 8),
               Text(
-                isFolderEmpty ? '把作品拖進資料夾，或用 ⋮ 移入' : '搜尋後放上第一張海報',
+                isFolderEmpty ? l10n.folderEmptyHint : l10n.libraryEmptyHint,
                 textAlign: TextAlign.center,
                 style: AppTypography.caption,
               ),
@@ -1444,13 +1487,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               if (isFolderEmpty)
                 OutlinedButton(
                   onPressed: () => _setFolderFilter(null),
-                  child: const Text('看全部'),
+                  child: Text(l10n.viewAll),
                 )
               else
                 FilledButton.icon(
                   onPressed: () => context.push('/search'),
                   icon: const Icon(Icons.search, size: 18),
-                  label: const Text('去搜尋新增'),
+                  label: Text(l10n.goSearchAdd),
                 ),
             ],
           ),

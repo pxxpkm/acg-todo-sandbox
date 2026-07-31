@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/utils/score_utils.dart';
 import 'package:acg_todo/domain/entities/item.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 
 Future<void> showUserScoreEditor(
@@ -21,6 +22,7 @@ Future<void> showUserScoreEditor(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
     builder: (ctx) {
+      final l10n = AppLocalizations.of(ctx);
       return StatefulBuilder(
         builder: (ctx, setLocal) {
           return SafeArea(
@@ -29,13 +31,16 @@ Future<void> showUserScoreEditor(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    '我的評分',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  Text(
+                    l10n.myScore,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    hasScore ? formatUserScore(value) : '未評分',
+                    hasScore ? formatUserScore(value) : l10n.unrated,
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
@@ -65,12 +70,12 @@ Future<void> showUserScoreEditor(
                               .setUserScore(item.id, null);
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
-                        child: const Text('清除'),
+                        child: Text(l10n.clear),
                       ),
                       const Spacer(),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('取消'),
+                        child: Text(l10n.cancel),
                       ),
                       FilledButton(
                         onPressed: () async {
@@ -79,7 +84,7 @@ Future<void> showUserScoreEditor(
                               .setUserScore(item.id, value);
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
-                        child: const Text('儲存'),
+                        child: Text(l10n.save),
                       ),
                     ],
                   ),

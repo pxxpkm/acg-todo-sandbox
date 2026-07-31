@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/domain/services/reminder_types.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
@@ -34,6 +35,7 @@ Future<void> showDeadlineEditor(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
     builder: (ctx) {
+      final l10n = AppLocalizations.of(ctx);
       return StatefulBuilder(
         builder: (ctx, setModal) {
           return Padding(
@@ -47,9 +49,12 @@ Future<void> showDeadlineEditor(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  '限期與提醒',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                Text(
+                  l10n.deadlineRemindTitle,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ListTile(
@@ -57,7 +62,7 @@ Future<void> showDeadlineEditor(
                   leading: const Icon(Icons.event),
                   title: Text(
                     deadline == null
-                        ? '未設定限期'
+                        ? l10n.noDeadline
                         : '${deadline!.year}/${deadline!.month}/${deadline!.day}',
                   ),
                   trailing: TextButton(
@@ -73,7 +78,7 @@ Future<void> showDeadlineEditor(
                         setModal(() => deadline = picked);
                       }
                     },
-                    child: Text(deadline == null ? '選擇' : '變更'),
+                    child: Text(deadline == null ? l10n.pick : l10n.change),
                   ),
                 ),
                 if (deadline != null)
@@ -81,13 +86,13 @@ Future<void> showDeadlineEditor(
                     alignment: Alignment.centerLeft,
                     child: TextButton(
                       onPressed: () => setModal(() => deadline = null),
-                      child: const Text('清除限期'),
+                      child: Text(l10n.clearDeadline),
                     ),
                   ),
                 const Divider(),
-                const Text(
-                  '提醒（距到期還剩幾天）',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                Text(
+                  l10n.remindDaysLeft,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 8),
                 RadioGroup<String>(
@@ -98,14 +103,19 @@ Future<void> showDeadlineEditor(
                       RadioListTile<String>(
                         dense: true,
                         title: Text(
-                          '使用全域設定（${store.deadlineReminderDays.join(', ')} 天）',
+                          l10n.useGlobalRemind(
+                            store.deadlineReminderDays.join(', '),
+                          ),
                           style: const TextStyle(fontSize: 13),
                         ),
                         value: 'global',
                       ),
-                      const RadioListTile<String>(
+                      RadioListTile<String>(
                         dense: true,
-                        title: Text('自訂提醒日', style: TextStyle(fontSize: 13)),
+                        title: Text(
+                          l10n.customRemindDays,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                         value: 'custom',
                       ),
                       if (mode == 'custom')
@@ -114,7 +124,11 @@ Future<void> showDeadlineEditor(
                           children: [
                             for (final d in [14, 7, 5, 3, 2, 1, 0])
                               FilterChip(
-                                label: Text(d == 0 ? '當天' : '$d 天'),
+                                label: Text(
+                                  d == 0
+                                      ? l10n.notifDayZero
+                                      : l10n.notifDaysN(d),
+                                ),
                                 selected: selected.contains(d),
                                 onSelected: (on) {
                                   setModal(() {
@@ -128,9 +142,12 @@ Future<void> showDeadlineEditor(
                               ),
                           ],
                         ),
-                      const RadioListTile<String>(
+                      RadioListTile<String>(
                         dense: true,
-                        title: Text('此作品不提醒', style: TextStyle(fontSize: 13)),
+                        title: Text(
+                          l10n.noRemindThisItem,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                         value: 'off',
                       ),
                     ],
@@ -139,7 +156,7 @@ Future<void> showDeadlineEditor(
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('儲存'),
+                  child: Text(l10n.save),
                 ),
               ],
             ),

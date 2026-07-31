@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart' hide DateUtils;
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/utils/date_utils.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 
 class DeadlineBadge extends StatelessWidget {
   final DateTime deadline;
@@ -13,6 +15,7 @@ class DeadlineBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final days = DateUtils.daysUntil(deadline);
     final color = _colorForDays(days);
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -23,7 +26,7 @@ class DeadlineBadge extends StatelessWidget {
         boxShadow: AppShadows.soft,
       ),
       child: Text(
-        DateUtils.formatCountdown(deadline),
+        formatCountdownL10n(l10n, deadline),
         style: TextStyle(
           color: color,
           fontSize: 10,

@@ -7,6 +7,7 @@ import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/notification.dart';
 import 'package:acg_todo/domain/services/reminder_types.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 
@@ -28,6 +29,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final notifications = ref.watch(notificationsNotifierProvider);
     final items = ref.watch(itemsNotifierProvider);
     final itemMap = {for (final i in items) i.id: i};
@@ -49,10 +51,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '通知中心',
-                      style: TextStyle(
+                      l10n.notificationsCenter,
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -63,38 +65,41 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                       onPressed: () => ref
                           .read(notificationsNotifierProvider.notifier)
                           .clearAll(),
-                      child: const Text('清除全部'),
+                      child: Text(l10n.clearAll),
                     ),
                 ],
               ),
             ),
             Expanded(
               child: notifications.isEmpty
-                  ? _emptyState()
+                  ? _emptyState(l10n)
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
                         _maybeSection(
-                          '今日目標',
+                          l10n.filterDailyGoal,
                           grouped[ReminderTypes.dailyGoal],
                           Icons.flag_outlined,
                           AppColors.accent,
                           itemMap,
+                          l10n,
                         ),
-                        ..._deadlineSections(grouped, itemMap),
+                        ..._deadlineSections(grouped, itemMap, l10n),
                         _maybeSection(
-                          '已逾期',
+                          l10n.filterOverdue,
                           grouped[ReminderTypes.overdue],
                           Icons.warning_amber,
                           AppColors.danger,
                           itemMap,
+                          l10n,
                         ),
                         _maybeSection(
-                          '進度停滯',
+                          l10n.filterStale,
                           grouped[ReminderTypes.stale],
                           Icons.hourglass_disabled,
                           AppColors.textSecondary,
                           itemMap,
+                          l10n,
                         ),
                       ],
                     ),
@@ -108,6 +113,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   List<Widget> _deadlineSections(
     Map<String, List<AppNotification>> grouped,
     Map<String, Item> itemMap,
+    AppLocalizations l10n,
   ) {
     final keys =
         grouped.keys
@@ -121,21 +127,22 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     return [
       for (final k in keys)
         _maybeSection(
-          _deadlineSectionTitle(k),
+          _deadlineSectionTitle(k, l10n),
           grouped[k],
           Icons.access_time,
           AppColors.warning,
           itemMap,
+          l10n,
         ),
     ];
   }
 
-  String _deadlineSectionTitle(String type) {
+  String _deadlineSectionTitle(String type, AppLocalizations l10n) {
     final n = ReminderTypes.parseDeadlineDays(type);
     if (n == null) return type;
-    if (n == 0) return '今天到期';
-    if (n == 1) return '明天到期';
-    return '還有 $n 天到期';
+    if (n == 0) return l10n.dueToday;
+    if (n == 1) return l10n.dueTomorrow;
+    return l10n.dueInNDays(n);
   }
 
   Widget _maybeSection(
@@ -144,9 +151,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     IconData icon,
     Color color,
     Map<String, Item> itemMap,
+    AppLocalizations l10n,
   ) {
     if (list == null || list.isEmpty) return const SizedBox.shrink();
-    return _section(title, list, icon, color, itemMap);
+    return _section(title, list, icon, color, itemMap, l10n);
   }
 
   Widget _section(
@@ -155,6 +163,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     IconData icon,
     Color color,
     Map<String, Item> itemMap,
+    AppLocalizations l10n,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -176,17 +185,22 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             ],
           ),
         ),
-        for (final n in list) _tile(n, itemMap, color),
+        for (final n in list) _tile(n, itemMap, color, l10n),
         const SizedBox(height: 8),
       ],
     );
   }
 
-  Widget _tile(AppNotification n, Map<String, Item> itemMap, Color color) {
+  Widget _tile(
+    AppNotification n,
+    Map<String, Item> itemMap,
+    Color color,
+    AppLocalizations l10n,
+  ) {
     final isDaily = n.type == ReminderTypes.dailyGoal;
     final item = itemMap[n.itemId];
-    final title = isDaily ? '今日目標未完成' : (item?.title ?? n.itemId);
-    final subtitle = _subtitleFor(n.type);
+    final title = isDaily ? l10n.dailyGoalIncomplete : (item?.title ?? n.itemId);
+    final subtitle = _subtitleFor(n.type, l10n);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -230,31 +244,31 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     );
   }
 
-  String _subtitleFor(String type) {
-    if (type == ReminderTypes.overdue) return '已逾期';
-    if (type == ReminderTypes.stale) return '進度停滯，該動一動了';
-    if (type == ReminderTypes.dailyGoal) return '還沒達到今日集數目標';
+  String _subtitleFor(String type, AppLocalizations l10n) {
+    if (type == ReminderTypes.overdue) return l10n.overdueLabel;
+    if (type == ReminderTypes.stale) return l10n.staleMessage;
+    if (type == ReminderTypes.dailyGoal) return l10n.dailyGoalNotMet;
     final n = ReminderTypes.parseDeadlineDays(type);
     if (n != null) {
-      if (n == 0) return '今天到期';
-      if (n == 1) return '明天到期';
-      return '還有 $n 天到期';
+      if (n == 0) return l10n.dueToday;
+      if (n == 1) return l10n.dueTomorrow;
+      return l10n.dueInNDays(n);
     }
     // legacy types
-    if (type == 'deadline_3day') return '還有 3 天到期';
-    if (type == 'deadline_1day') return '明天到期';
-    if (type == 'deadline_today') return '今天到期';
+    if (type == 'deadline_3day') return l10n.dueInNDays(3);
+    if (type == 'deadline_1day') return l10n.dueTomorrow;
+    if (type == 'deadline_today') return l10n.dueToday;
     return type;
   }
 
-  Widget _emptyState() {
+  Widget _emptyState(AppLocalizations l10n) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.notifications_none, size: 64, color: AppColors.inkMuted),
           const SizedBox(height: 12),
-          Text('目前沒有通知', style: TextStyle(color: AppColors.inkMuted)),
+          Text(l10n.noNotifications, style: TextStyle(color: AppColors.inkMuted)),
           const SizedBox(height: 8),
           TextButton(
             onPressed: () async {
@@ -264,12 +278,14 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               if (!mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(n == 0 ? '沒有新提醒' : '新增了 $n 則提醒'),
+                  content: Text(
+                    n == 0 ? l10n.noNewReminders : l10n.newRemindersCount(n),
+                  ),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
             },
-            child: const Text('立即檢查'),
+            child: Text(l10n.checkNow),
           ),
         ],
       ),

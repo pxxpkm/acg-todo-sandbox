@@ -50,13 +50,13 @@ class BangumiNotifier extends _$BangumiNotifier {
       } else {
         state = state.copyWith(
           isLoading: false,
-          error: '驗證失敗：請檢查 Token 是否正確',
+          error: 'bangumi_verify_failed',
         );
       }
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        error: '驗證失敗：$e',
+        error: 'bangumi_verify_failed_detail:$e',
       );
     }
   }
@@ -83,7 +83,7 @@ class BangumiNotifier extends _$BangumiNotifier {
       state = state.copyWith(isLoading: false);
       return newItems.length;
     } catch (e) {
-      state = state.copyWith(isLoading: false, error: '匯入失敗：$e');
+      state = state.copyWith(isLoading: false, error: 'bangumi_import_failed:$e');
       return 0;
     }
   }

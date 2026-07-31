@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:firebase_core/firebase_core.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/router/app_router.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_theme.dart';
@@ -19,9 +20,11 @@ import 'package:acg_todo/data/local/notification_store.dart';
 import 'package:acg_todo/data/local/server_health.dart';
 import 'package:acg_todo/data/local/server_library_store.dart';
 import 'package:acg_todo/data/local/server_notification_store.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/providers/theme_provider.dart';
+// Note: backend titles are localized at display time (settings UI).
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -124,10 +127,11 @@ void main() async {
       notificationStore = hiveNotif;
     }
 
+    // Titles/details are display keys; UI localizes via backendId.
     final backendInfo = libraryStore.backendId == LibraryBackendIds.server
         ? LibraryBackendInfo(
             backendId: LibraryBackendIds.server,
-            title: '磁碟庫 (SQLite)',
+            title: 'server',
             detail: dbPath != null && dbPath.isNotEmpty
                 ? dbPath
                 : 'http://127.0.0.1:8080',
@@ -135,8 +139,8 @@ void main() async {
           )
         : const LibraryBackendInfo(
             backendId: LibraryBackendIds.hive,
-            title: '瀏覽器 (Hive)',
-            detail: '清站資料會丟失作品與目標',
+            title: 'hive',
+            detail: 'hive',
           );
 
     if (!kIsWeb) {
@@ -192,26 +196,28 @@ class BootstrapErrorApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: const Color(0xFFF6F1E8),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: SelectableText(
-              '啟動失敗\n\n'
-              '若剛升級過 App，可嘗試：\n'
-              '1. 無痕模式開啟，或\n'
-              '2. 清除本站資料後重新整理\n'
-              '   (F12 → Application → Clear site data)\n\n'
-              '錯誤：\n$error\n\n$stackTrace',
-              style: const TextStyle(
-                color: Color(0xFF2C2416),
-                fontSize: 13,
-                height: 1.4,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Builder(
+        builder: (context) {
+          final l10n = AppLocalizations.of(context);
+          return Scaffold(
+            backgroundColor: const Color(0xFFF6F1E8),
+            body: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: SelectableText(
+                  l10n.bootstrapFailed('$error', '$stackTrace'),
+                  style: const TextStyle(
+                    color: Color(0xFF2C2416),
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -274,15 +280,21 @@ class _AcgTodoAppState extends ConsumerState<AcgTodoApp>
     final platformBrightness = MediaQuery.platformBrightnessOf(context);
     final pack = resolveThemePack(store, platformBrightness);
     AppColors.bindPack(pack);
+    final locale = resolveAppLocale(store);
 
     return MaterialApp.router(
-      // Remount the whole router subtree on pack change: routes are built
-      // once by go_router and read AppColors (a global, not Inherited),
+      // Remount the whole router subtree on pack/locale change: routes are
+      // built once by go_router and read AppColors (a global, not Inherited),
       // so without this pages keep the palette from app start.
-      key: ValueKey('app_${pack.id}'),
+      key: ValueKey('app_${pack.id}_${store.appLocaleMode}_${locale.languageCode}'),
       title: 'ACG To-Do',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.fromPack(pack),
+      locale: store.appLocaleMode == 'system' ? null : locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: (locales, supported) =>
+          localeListResolution(locales, supported, store),
       routerConfig: router,
     );
   }

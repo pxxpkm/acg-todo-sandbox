@@ -9,6 +9,7 @@ import 'package:acg_todo/core/utils/zh_convert.dart';
 import 'package:acg_todo/data/metadata/source_candidate.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
@@ -63,6 +64,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
     final t2s = ref.read(goalSettingsStoreProvider).searchTradToSimp;
     final registry = ref.read(sourceRegistryProvider);
     final existing = ref.read(itemsNotifierProvider).map((e) => e.id).toSet();
+    final l10n = AppLocalizations.of(context);
 
     setState(() {
       _searching = true;
@@ -93,10 +95,10 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
           row.loading = false;
           row.checked = first != null && id != null && !existing.contains(id);
           if (first == null) {
-            row.error = '無結果';
+            row.error = l10n.errorNoResult;
             row.checked = false;
           } else if (id != null && existing.contains(id)) {
-            row.error = '已在清單';
+            row.error = l10n.errorAlreadyInList;
             row.checked = false;
           }
         });
@@ -104,7 +106,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
         if (!mounted) return;
         setState(() {
           row.loading = false;
-          row.error = '搜尋失敗';
+          row.error = l10n.errorSearchFailed;
           row.checked = false;
         });
       }
@@ -117,6 +119,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
   Future<void> _confirmAdd() async {
     final rows = _rows;
     if (rows == null) return;
+    final l10n = AppLocalizations.of(context);
     final toAdd = <Item>[];
     for (final row in rows) {
       if (!row.checked || row.selected == null) continue;
@@ -129,8 +132,8 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
     }
     if (toAdd.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('沒有可新增的項目'),
+        SnackBar(
+          content: Text(l10n.noItemsToAdd),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -143,7 +146,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
     setState(() => _adding = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已新增 $n 部（略過重複）'),
+        content: Text(l10n.addedNSkippedDupes(n)),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -152,6 +155,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final rows = _rows;
     return AppScaffold(
       body: SafeArea(
@@ -166,10 +170,10 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '批量新增',
-                      style: TextStyle(
+                      l10n.batchAddTitle,
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -207,7 +211,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                     expands: true,
                     textAlignVertical: TextAlignVertical.top,
                     decoration: InputDecoration(
-                      hintText: '每行一個標題，最多 30 行\n例如：\n無職轉生\n藥屋少女的呢喃\n…',
+                      hintText: l10n.batchHint,
                       filled: true,
                       fillColor: AppColors.paperElevated,
                       border: OutlineInputBorder(
@@ -227,7 +231,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  child: Text(_searching ? '搜尋中…' : '預覽搜尋'),
+                  child: Text(_searching ? l10n.searching : l10n.previewSearch),
                 ),
               ),
             ] else ...[
@@ -247,7 +251,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                             : (v) => setState(() => row.checked = v ?? false),
                         title: Text(row.query, maxLines: 1),
                         subtitle: row.loading
-                            ? const Text('搜尋中…')
+                            ? Text(l10n.searching)
                             : row.error != null && row.selected == null
                             ? Text(
                                 row.error!,
@@ -283,7 +287,7 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                         onPressed: _adding
                             ? null
                             : () => setState(() => _rows = null),
-                        child: const Text('返回編輯'),
+                        child: Text(l10n.backToEdit),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -296,8 +300,10 @@ class _BatchAddPageState extends ConsumerState<BatchAddPage> {
                         ),
                         child: Text(
                           _adding
-                              ? '新增中…'
-                              : '新增 ${rows.where((r) => r.checked).length} 部',
+                              ? l10n.adding
+                              : l10n.addNItems(
+                                  rows.where((r) => r.checked).length,
+                                ),
                         ),
                       ),
                     ),

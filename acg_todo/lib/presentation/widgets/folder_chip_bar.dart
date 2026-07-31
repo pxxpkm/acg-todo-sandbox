@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/domain/entities/folder.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/system_folders.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/widgets/paper_filter_chip.dart';
@@ -30,6 +32,7 @@ class FolderChipBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final folders = ref.watch(foldersNotifierProvider);
     final items = ref.watch(itemsNotifierProvider);
 
@@ -88,7 +91,7 @@ class FolderChipBar extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           _FolderChip(
-            label: '全部',
+            label: l10n.all,
             count: countIn(null),
             selected: selectedFolderFilter == null,
             color: AppColors.textPrimary,
@@ -98,7 +101,7 @@ class FolderChipBar extends ConsumerWidget {
           dropWrap(
             folderId: kFolderFilterUncategorized,
             child: _FolderChip(
-              label: '未分類',
+              label: l10n.uncategorized,
               count: countIn(kFolderFilterUncategorized),
               selected: selectedFolderFilter == kFolderFilterUncategorized,
               color: AppColors.textSecondary,
@@ -110,7 +113,7 @@ class FolderChipBar extends ConsumerWidget {
             dropWrap(
               folderId: folder.id,
               child: _FolderChip(
-                label: folder.name,
+                label: displayFolderName(l10n, folder),
                 count: countIn(folder.id),
                 selected: selectedFolderFilter == folder.id,
                 color: folder.colorValue != null
@@ -129,7 +132,8 @@ class FolderChipBar extends ConsumerWidget {
   }
 
   Future<void> _showCreateDialog(BuildContext context, WidgetRef ref) async {
-    final name = await showFolderNameDialog(context, title: '新建資料夾');
+    final l10n = AppLocalizations.of(context);
+    final name = await showFolderNameDialog(context, title: l10n.newFolder);
     if (name == null || name.isEmpty) return;
     await ref.read(foldersNotifierProvider.notifier).create(name);
   }
@@ -139,10 +143,12 @@ class FolderChipBar extends ConsumerWidget {
     WidgetRef ref,
     Folder folder,
   ) async {
+    final l10n = AppLocalizations.of(context);
     if (folder.id == SystemFolders.completedId) {
+      // No dedicated l10n key yet (also used on collection page).
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('「已完成」為系統資料夾，不可改名或刪除'),
+        SnackBar(
+          content: Text(l10n.systemFolderLocked),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -154,31 +160,34 @@ class FolderChipBar extends ConsumerWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: const Text('重新命名'),
-              onTap: () => Navigator.pop(ctx, 'rename'),
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline, color: AppColors.danger),
-              title: const Text('刪除資料夾'),
-              subtitle: const Text('作品會回到未分類'),
-              onTap: () => Navigator.pop(ctx, 'delete'),
-            ),
-          ],
-        ),
-      ),
+      builder: (ctx) {
+        final sheet = AppLocalizations.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(sheet.rename),
+                onTap: () => Navigator.pop(ctx, 'rename'),
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline, color: AppColors.danger),
+                title: Text(sheet.deleteFolder),
+                subtitle: Text(sheet.deleteFolderItemsUncategorized),
+                onTap: () => Navigator.pop(ctx, 'delete'),
+              ),
+            ],
+          ),
+        );
+      },
     );
     if (!context.mounted || action == null) return;
 
     if (action == 'rename') {
       final name = await showFolderNameDialog(
         context,
-        title: '重新命名',
+        title: l10n.rename,
         initial: folder.name,
       );
       if (name != null && name.isNotEmpty) {
@@ -189,20 +198,26 @@ class FolderChipBar extends ConsumerWidget {
     } else if (action == 'delete') {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('刪除資料夾？'),
-          content: Text('「${folder.name}」會被刪除，裡面的作品會回到未分類。'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text('刪除', style: TextStyle(color: AppColors.danger)),
-            ),
-          ],
-        ),
+        builder: (ctx) {
+          final dlg = AppLocalizations.of(ctx);
+          return AlertDialog(
+            title: Text(dlg.deleteFolderTitle),
+            content: Text(dlg.deleteFolderBody(folder.name)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(dlg.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(
+                  dlg.delete,
+                  style: TextStyle(color: AppColors.danger),
+                ),
+              ),
+            ],
+          );
+        },
       );
       if (ok == true) {
         await ref.read(foldersNotifierProvider.notifier).delete(folder.id);
@@ -222,29 +237,32 @@ Future<String?> showFolderNameDialog(
   final controller = TextEditingController(text: initial ?? '');
   return showDialog<String>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        maxLength: 20,
-        decoration: const InputDecoration(
-          hintText: '例如：冬番、通勤漫畫',
-          border: OutlineInputBorder(),
+    builder: (ctx) {
+      final l10n = AppLocalizations.of(ctx);
+      return AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 20,
+          decoration: InputDecoration(
+            hintText: l10n.folderNameHint,
+            border: const OutlineInputBorder(),
+          ),
+          onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
         ),
-        onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: const Text('取消'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, controller.text.trim()),
-          child: const Text('儲存'),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, controller.text.trim()),
+            child: Text(l10n.save),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -286,8 +304,9 @@ class _AddFolderChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return PaperFilterChip(
-      label: '新建',
+      label: l10n.newFolderShort,
       selected: false,
       accent: AppColors.inkMuted,
       onTap: onTap,

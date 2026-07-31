@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/services/multi_goal_service.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 
@@ -60,7 +62,10 @@ class HomeGoalPill extends ConsumerWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '今日 ${primary.current}/${primary.target}',
+                AppLocalizations.of(context).todayProgressShort(
+                  primary.current,
+                  primary.target,
+                ),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
@@ -102,23 +107,21 @@ class HomeGoalSheetBody extends ConsumerWidget {
   const HomeGoalSheetBody({super.key});
 
   Future<void> _resetToday(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('重設今日進度？'),
-        content: const Text(
-          '會把「今日」累計進度歸零。\n'
-          '月 / 滾動 / 年目標不會自動清掉。',
-        ),
+        title: Text(l10n.resetTodayTitle),
+        content: Text(l10n.resetTodayBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('重設'),
+            child: Text(l10n.reset),
           ),
         ],
       ),
@@ -129,22 +132,23 @@ class HomeGoalSheetBody extends ConsumerWidget {
     ref.read(dailyGoalTickProvider.notifier).state++;
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('今日進度已歸零'),
+      SnackBar(
+        content: Text(l10n.todayProgressReset),
         behavior: SnackBarBehavior.floating,
-        duration: Duration(milliseconds: 1000),
+        duration: const Duration(milliseconds: 1000),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final snap = ref.watch(multiGoalProvider);
     final visible = snap.visible;
     if (visible.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Text('尚未設定目標', style: AppTypography.caption),
+        child: Text(l10n.noGoalsSet, style: AppTypography.caption),
       );
     }
 
@@ -166,7 +170,7 @@ class HomeGoalSheetBody extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '今日進度',
+                    l10n.todayProgress,
                     style: AppTypography.micro.copyWith(
                       color: AppColors.inkMuted,
                       fontWeight: FontWeight.w600,
@@ -194,7 +198,7 @@ class HomeGoalSheetBody extends ConsumerWidget {
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        primary.isComplete ? '已完成' : '$pct%',
+                        primary.isComplete ? l10n.completed : '$pct%',
                         style: AppTypography.caption.copyWith(
                           color: color,
                           fontWeight: FontWeight.w700,
@@ -210,7 +214,7 @@ class HomeGoalSheetBody extends ConsumerWidget {
                   ? () => _resetToday(context, ref)
                   : null,
               icon: const Icon(Icons.restart_alt_rounded, size: 18),
-              label: const Text('重設今日'),
+              label: Text(l10n.resetToday),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.inkSecondary,
               ),
@@ -229,7 +233,9 @@ class HomeGoalSheetBody extends ConsumerWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          primary.isComplete ? '今日目標已完成' : '還差 ${primary.remaining}',
+          primary.isComplete
+              ? l10n.todayGoalDone
+              : l10n.remainingUnits(primary.remaining),
           style: AppTypography.micro.copyWith(color: AppColors.inkMuted),
         ),
         if (rest.isNotEmpty) ...[
@@ -244,7 +250,7 @@ class HomeGoalSheetBody extends ConsumerWidget {
         if (snap.suggestions.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
-            '建議接著看',
+            l10n.suggestedNext,
             style: AppTypography.micro.copyWith(
               color: AppColors.inkMuted,
               fontWeight: FontWeight.w600,
@@ -319,9 +325,20 @@ class _MiniPeriodRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final color = period.isComplete
         ? AppColors.success
         : AppColors.inkSecondary;
+    final rollingDays = period.id == 'rolling'
+        ? int.tryParse(
+            RegExp(r'\d+').firstMatch(period.label)?.group(0) ?? '',
+          )
+        : null;
+    final label = goalPeriodLabel(
+      l10n,
+      period.id,
+      rollingDays: rollingDays,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -329,7 +346,7 @@ class _MiniPeriodRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                period.label,
+                label,
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkPrimary,
                   fontWeight: FontWeight.w600,

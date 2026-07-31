@@ -5,6 +5,7 @@ import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/widgets/poster_card.dart';
 
 /// Top home board: left 正在追 / right 優先追 (stacked on narrow).
@@ -47,6 +48,8 @@ class HomePriorityBoard extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final l10n = AppLocalizations.of(context);
+
     return LayoutBuilder(
       builder: (context, c) {
         final sideBySide = c.maxWidth >= 640;
@@ -59,7 +62,7 @@ class HomePriorityBoard extends StatelessWidget {
 
         final watchingLane = _PinLane(
           tier: PinTier.watching,
-          title: '正在追',
+          title: l10n.pinWatching,
           accent: AppColors.accent,
           items: watching,
           cardSize: cardSize,
@@ -72,7 +75,7 @@ class HomePriorityBoard extends StatelessWidget {
         );
         final priorityLane = _PinLane(
           tier: PinTier.priority,
-          title: '優先追',
+          title: l10n.pinPriority,
           accent: AppColors.lightNovel,
           items: priority,
           cardSize: cardSize,
@@ -212,7 +215,7 @@ class _PinLane extends StatelessWidget {
                               if (reorder && items.length > 1) ...[
                                 const Spacer(),
                                 Text(
-                                  '右側拖排序',
+                                  AppLocalizations.of(context).dragToReorderRight,
                                   style: AppTypography.micro.copyWith(
                                     color: AppColors.inkMuted,
                                   ),

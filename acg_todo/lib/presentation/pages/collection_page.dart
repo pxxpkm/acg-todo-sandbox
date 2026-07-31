@@ -8,6 +8,7 @@ import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/entities/folder.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/system_folders.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/home_item_query.dart';
 import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
@@ -21,6 +22,7 @@ class CollectionPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final folders = ref.watch(foldersNotifierProvider);
     final items = ref.watch(itemsNotifierProvider);
 
@@ -54,7 +56,7 @@ class CollectionPage extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '收藏',
+                        l10n.collection,
                         style: AppTypography.display.copyWith(fontSize: 24),
                       ),
                     ),
@@ -64,7 +66,7 @@ class CollectionPage extends ConsumerWidget {
                         Icons.create_new_folder_outlined,
                         size: 18,
                       ),
-                      label: const Text('新增'),
+                      label: Text(l10n.add),
                     ),
                   ],
                 ),
@@ -74,7 +76,7 @@ class CollectionPage extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: Text(
-                  '點資料夾開啟媒體庫；長按可重新命名或刪除。',
+                  l10n.collectionHint,
                   style: AppTypography.caption.copyWith(
                     color: AppColors.inkMuted,
                   ),
@@ -125,8 +127,11 @@ class CollectionPage extends ConsumerWidget {
                           ),
                           onLongPress: () {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('「已完成」為系統資料夾，不可改名或刪除'),
+                              SnackBar(
+                                content: Text(
+                                  AppLocalizations.of(context)
+                                      .systemFolderLocked,
+                                ),
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );
@@ -171,13 +176,14 @@ class CollectionPage extends ConsumerWidget {
   }
 
   static Future<void> _createFolder(BuildContext context, WidgetRef ref) async {
-    final name = await showFolderNameDialog(context, title: '新增資料夾');
+    final l10n = AppLocalizations.of(context);
+    final name = await showFolderNameDialog(context, title: l10n.newFolder);
     if (name == null || name.isEmpty) return;
     await ref.read(foldersNotifierProvider.notifier).create(name);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已建立「$name」'),
+        content: Text(l10n.folderCreated(name)),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 900),
       ),
@@ -190,6 +196,7 @@ class CollectionPage extends ConsumerWidget {
     Folder folder,
   ) async {
     if (folder.id == SystemFolders.completedId) return;
+    final l10n = AppLocalizations.of(context);
 
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -201,18 +208,18 @@ class CollectionPage extends ConsumerWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.open_in_new),
-              title: const Text('開啟媒體庫'),
+              title: Text(l10n.openLibrary),
               onTap: () => Navigator.pop(ctx, 'open'),
             ),
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('重新命名'),
+              title: Text(l10n.rename),
               onTap: () => Navigator.pop(ctx, 'rename'),
             ),
             ListTile(
               leading: Icon(Icons.delete_outline, color: AppColors.danger),
-              title: const Text('刪除資料夾'),
-              subtitle: const Text('作品會回到未分類'),
+              title: Text(l10n.deleteFolder),
+              subtitle: Text(l10n.deleteFolderItemsUncategorized),
               onTap: () => Navigator.pop(ctx, 'delete'),
             ),
           ],
@@ -228,7 +235,7 @@ class CollectionPage extends ConsumerWidget {
     if (action == 'rename') {
       final name = await showFolderNameDialog(
         context,
-        title: '重新命名',
+        title: l10n.rename,
         initial: folder.name,
       );
       if (name != null && name.isNotEmpty) {
@@ -242,17 +249,17 @@ class CollectionPage extends ConsumerWidget {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('刪除資料夾？'),
-          content: Text('「${folder.name}」會被刪除，裡面的作品會回到未分類。'),
+          title: Text(l10n.deleteFolderTitle),
+          content: Text(l10n.deleteFolderBody(folder.name)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('刪除'),
+              child: Text(l10n.delete),
             ),
           ],
         ),
@@ -325,7 +332,7 @@ class _UncategorizedTile extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        '未分類',
+                        AppLocalizations.of(context).uncategorized,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.caption.copyWith(
@@ -389,6 +396,7 @@ class _EmptyCollection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -401,10 +409,13 @@ class _EmptyCollection extends StatelessWidget {
               color: AppColors.inkMuted.withValues(alpha: 0.6),
             ),
             const SizedBox(height: 16),
-            Text('還沒有資料夾', style: AppTypography.title.copyWith(fontSize: 18)),
+            Text(
+              l10n.noFoldersYet,
+              style: AppTypography.title.copyWith(fontSize: 18),
+            ),
             const SizedBox(height: 8),
             Text(
-              '建立資料夾整理作品，或先去搜尋加入。',
+              l10n.noFoldersHint,
               style: AppTypography.caption,
               textAlign: TextAlign.center,
             ),
@@ -412,10 +423,10 @@ class _EmptyCollection extends StatelessWidget {
             FilledButton.icon(
               onPressed: onCreate,
               icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-              label: const Text('新增資料夾'),
+              label: Text(l10n.addFolder),
             ),
             const SizedBox(height: 8),
-            TextButton(onPressed: onSearch, child: const Text('搜尋並加入')),
+            TextButton(onPressed: onSearch, child: Text(l10n.searchAndAdd)),
           ],
         ),
       ),

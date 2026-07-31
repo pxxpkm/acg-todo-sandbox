@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
 
 Future<void> showPosterFullscreen(
@@ -8,10 +9,11 @@ Future<void> showPosterFullscreen(
   required String type,
   required String title,
 }) {
+  final l10n = AppLocalizations.of(context);
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: '關閉',
+    barrierLabel: l10n.close,
     barrierColor: Colors.black.withValues(alpha: 0.92),
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (ctx, anim, secondary) {
@@ -49,7 +51,7 @@ Future<void> showPosterFullscreen(
                 child: IconButton(
                   icon: const Icon(Icons.close, color: Colors.white),
                   onPressed: () => Navigator.of(ctx).pop(),
-                  tooltip: '關閉',
+                  tooltip: AppLocalizations.of(ctx).close,
                 ),
               ),
             ),

@@ -3,12 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/core/theme/app_shadows.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/home_item_query.dart';
 import 'package:acg_todo/presentation/home/home_layout.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
@@ -17,7 +19,7 @@ import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/utils/increment_with_juice.dart';
 import 'package:acg_todo/presentation/widgets/poster_card.dart';
 
-/// Full list for a pin tier (正在追 / 優先追).
+/// Full list for a pin tier (watching / priority).
 class PinListPage extends ConsumerStatefulWidget {
   final PinTier tier;
 
@@ -64,10 +66,10 @@ class _PinListPageState extends ConsumerState<PinListPage> {
   Future<void> _setPinTier(Item item, PinTier tier) async {
     await ref.read(itemsNotifierProvider.notifier).setPinTier(item.id, tier);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     final msg = switch (tier) {
-      PinTier.watching => '已移到正在追',
-      PinTier.priority => '已移到優先追',
-      PinTier.none => '已取消置頂',
+      PinTier.none => l10n.unpinned,
+      _ => l10n.movedToTier(pinTierLabel(l10n, tier)),
     };
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -81,20 +83,23 @@ class _PinListPageState extends ConsumerState<PinListPage> {
   Future<void> _deleteItem(Item item) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('刪除作品'),
-        content: Text('確定刪除「${item.title}」？'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('刪除', style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          title: Text(l10n.deleteWorkTitle),
+          content: Text(l10n.deleteWorkBody(item.title)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.delete, style: TextStyle(color: AppColors.danger)),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true || !mounted) return;
     await ref.read(itemsNotifierProvider.notifier).deleteItem(item.id);
@@ -111,13 +116,14 @@ class _PinListPageState extends ConsumerState<PinListPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
         return SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
                 leading: const Icon(Icons.open_in_new),
-                title: const Text('開啟詳情'),
+                title: Text(l10n.openDetail),
                 onTap: () {
                   Navigator.pop(ctx);
                   context.push('/item/${item.id}');
@@ -132,7 +138,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
                       ? AppColors.anime
                       : AppColors.lightNovel,
                 ),
-                title: Text('移到${other.label}'),
+                title: Text(l10n.moveToTier(pinTierLabel(l10n, other))),
                 onTap: () {
                   Navigator.pop(ctx);
                   _setPinTier(item, other);
@@ -140,7 +146,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
               ),
               ListTile(
                 leading: const Icon(Icons.push_pin_outlined),
-                title: const Text('取消置頂'),
+                title: Text(l10n.removePin),
                 onTap: () {
                   Navigator.pop(ctx);
                   _setPinTier(item, PinTier.none);
@@ -148,7 +154,10 @@ class _PinListPageState extends ConsumerState<PinListPage> {
               ),
               ListTile(
                 leading: Icon(Icons.delete_outline, color: AppColors.danger),
-                title: Text('刪除', style: TextStyle(color: AppColors.danger)),
+                title: Text(
+                  l10n.delete,
+                  style: TextStyle(color: AppColors.danger),
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   _deleteItem(item);
@@ -172,6 +181,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
       );
     }
 
+    final l10n = AppLocalizations.of(context);
     final all = ref.watch(itemsNotifierProvider);
     final items = _tierItems(all);
     ref.watch(dailyGoalTickProvider);
@@ -180,6 +190,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
     final accent = widget.tier == PinTier.watching
         ? AppColors.anime
         : AppColors.lightNovel;
+    final tierLabel = pinTierLabel(l10n, widget.tier);
 
     return AppScaffold(
       body: SafeArea(
@@ -199,11 +210,13 @@ class _PinListPageState extends ConsumerState<PinListPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.tier.label,
+                          tierLabel,
                           style: AppTypography.title.copyWith(color: accent),
                         ),
                         Text(
-                          items.isEmpty ? '尚無作品' : '${items.length} 本 · 長按拖曳排序',
+                          items.isEmpty
+                              ? l10n.pinListEmpty
+                              : l10n.pinListCount(items.length),
                           style: AppTypography.caption,
                         ),
                       ],
@@ -214,7 +227,7 @@ class _PinListPageState extends ConsumerState<PinListPage> {
             ),
             Expanded(
               child: items.isEmpty
-                  ? _emptyState(accent)
+                  ? _emptyState(accent, tierLabel)
                   : LayoutBuilder(
                       builder: (context, constraints) {
                         final cols = layout.columns(constraints.maxWidth);
@@ -275,7 +288,8 @@ class _PinListPageState extends ConsumerState<PinListPage> {
     );
   }
 
-  Widget _emptyState(Color accent) {
+  Widget _emptyState(Color accent, String tierLabel) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Container(
         margin: const EdgeInsets.all(24),
@@ -293,20 +307,20 @@ class _PinListPageState extends ConsumerState<PinListPage> {
             Icon(Icons.push_pin_outlined, size: 48, color: accent),
             const SizedBox(height: 16),
             Text(
-              '還沒有${widget.tier.label}的作品',
+              l10n.pinListEmptyTitle(tierLabel),
               textAlign: TextAlign.center,
               style: AppTypography.title.copyWith(fontSize: 17),
             ),
             const SizedBox(height: 8),
             Text(
-              '在作品選單用 ⋮ 釘選到${widget.tier.label}',
+              l10n.pinListEmptyHint(tierLabel),
               textAlign: TextAlign.center,
               style: AppTypography.caption,
             ),
             const SizedBox(height: 20),
             FilledButton(
               onPressed: () => context.pop(),
-              child: const Text('回主頁'),
+              child: Text(l10n.backHome),
             ),
           ],
         ),

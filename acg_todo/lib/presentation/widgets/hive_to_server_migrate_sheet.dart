@@ -7,6 +7,7 @@ import 'package:acg_todo/data/local/goal_settings_store.dart';
 import 'package:acg_todo/data/local/hive_cache.dart';
 import 'package:acg_todo/data/repositories/library_backup_repository.dart';
 import 'package:acg_todo/domain/services/library_backup_service.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
@@ -71,7 +72,7 @@ class _HiveToServerMigrateSheetState
           _diskItems = diskItems;
           _diskFolders = diskFolders;
           _preview = null;
-          _error = '瀏覽器（Hive）沒有可遷移的作品或資料夾';
+          _error = AppLocalizations.of(context).errorHiveEmpty;
         });
         return;
       }
@@ -92,7 +93,7 @@ class _HiveToServerMigrateSheetState
       });
     } catch (e) {
       setState(() {
-        _error = '無法讀取瀏覽器資料：$e';
+        _error = AppLocalizations.of(context).errorReadHive('$e');
         _preview = null;
       });
     }
@@ -102,27 +103,29 @@ class _HiveToServerMigrateSheetState
     if (_preview == null || _hiveCounts == null || _hiveCounts!.isEmpty) {
       return;
     }
+    final l10n = AppLocalizations.of(context);
 
     if (_mode == BackupImportMode.replace) {
       final ok = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('取代磁碟庫？'),
-          content: const Text(
-            '將以瀏覽器資料覆寫磁碟庫作品，無法復原。建議先匯出備份。',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-              child: const Text('確定取代'),
-            ),
-          ],
-        ),
+        builder: (ctx) {
+          final dlg = AppLocalizations.of(ctx);
+          return AlertDialog(
+            title: Text(dlg.replaceDiskTitle),
+            content: Text(dlg.replaceDiskBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(dlg.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                child: Text(dlg.confirmReplace),
+              ),
+            ],
+          );
+        },
       );
       if (ok != true) return;
     }
@@ -167,21 +170,22 @@ class _HiveToServerMigrateSheetState
         SnackBar(
           content: Text(
             _mode == BackupImportMode.replace
-                ? '已取代磁碟庫：${result.itemsAdded} 部作品'
-                : '已合併：新增 ${result.itemsAdded}、更新 ${result.itemsMerged}',
+                ? l10n.migratedReplaceN(result.itemsAdded)
+                : l10n.mergedN(result.itemsAdded, result.itemsMerged),
           ),
         ),
       );
     } catch (e) {
       setState(() {
         _busy = false;
-        _error = '遷移失敗：$e';
+        _error = AppLocalizations.of(context).errorMigrateFailed('$e');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 16, 20, 16 + bottom),
@@ -201,10 +205,10 @@ class _HiveToServerMigrateSheetState
               ),
             ),
             const SizedBox(height: 16),
-            Text('上傳瀏覽器資料到磁碟庫', style: AppTypography.title),
+            Text(l10n.migrateTitle, style: AppTypography.title),
             const SizedBox(height: 8),
             Text(
-              '把 IndexedDB（Hive）裡的作品合併進 library.db。',
+              l10n.migrateDesc,
               style: AppTypography.caption,
             ),
             const SizedBox(height: 16),
@@ -216,26 +220,29 @@ class _HiveToServerMigrateSheetState
                 border: Border.all(color: AppColors.borderSubtle),
               ),
               child: Text(
-                '瀏覽器：作品 ${_hiveCounts?.itemCount ?? '…'} · '
-                '資料夾 ${_hiveCounts?.folderCount ?? '…'}\n'
-                '磁碟庫：作品 $_diskItems · 資料夾 $_diskFolders',
+                l10n.migrateCounts(
+                  '${_hiveCounts?.itemCount ?? '…'}',
+                  '${_hiveCounts?.folderCount ?? '…'}',
+                  _diskItems,
+                  _diskFolders,
+                ),
                 style: AppTypography.body.copyWith(fontSize: 13),
               ),
             ),
             const SizedBox(height: 12),
-            Text('模式', style: AppTypography.caption),
+            Text(l10n.mode, style: AppTypography.caption),
             const SizedBox(height: 4),
             SegmentedButton<BackupImportMode>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: BackupImportMode.merge,
-                  label: Text('合併'),
-                  icon: Icon(Icons.merge_type, size: 16),
+                  label: Text(l10n.merge),
+                  icon: const Icon(Icons.merge_type, size: 16),
                 ),
                 ButtonSegment(
                   value: BackupImportMode.replace,
-                  label: Text('取代'),
-                  icon: Icon(Icons.warning_amber, size: 16),
+                  label: Text(l10n.replace),
+                  icon: const Icon(Icons.warning_amber, size: 16),
                 ),
               ],
               selected: {_mode},
@@ -257,7 +264,7 @@ class _HiveToServerMigrateSheetState
                       _refreshPreview();
                     },
               title: Text(
-                '一併合併每日進度',
+                l10n.mergeDailyProgress,
                 style: AppTypography.caption.copyWith(
                   color: AppColors.inkPrimary,
                 ),
@@ -276,7 +283,7 @@ class _HiveToServerMigrateSheetState
                         _refreshPreview();
                       },
                 title: Text(
-                  '覆寫目標 / 外觀設定（用瀏覽器那份）',
+                  l10n.overwriteGoalsUi,
                   style: AppTypography.caption.copyWith(
                     color: AppColors.inkPrimary,
                   ),
@@ -287,10 +294,12 @@ class _HiveToServerMigrateSheetState
               const SizedBox(height: 8),
               Text(
                 _mode == BackupImportMode.replace
-                    ? '將寫入 ${_preview!.itemsToWrite.length} 部作品'
-                    : '新增 ${_preview!.itemsAdded} · '
-                        '合併更新 ${_preview!.itemsMerged} · '
-                        '新資料夾 ${_preview!.foldersAdded}',
+                    ? l10n.previewMigrateWrite(_preview!.itemsToWrite.length)
+                    : l10n.previewMigrateMerge(
+                        _preview!.itemsAdded,
+                        _preview!.itemsMerged,
+                        _preview!.foldersAdded,
+                      ),
                 style: AppTypography.body.copyWith(fontSize: 13),
               ),
             ],
@@ -310,11 +319,11 @@ class _HiveToServerMigrateSheetState
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('確認遷移'),
+                  : Text(l10n.confirmMigrate),
             ),
             TextButton(
               onPressed: _busy ? null : () => Navigator.pop(context),
-              child: const Text('取消'),
+              child: Text(l10n.cancel),
             ),
           ],
         ),

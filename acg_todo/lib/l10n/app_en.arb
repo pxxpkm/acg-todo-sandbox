@@ -1,0 +1,961 @@
+{
+  "@@locale": "en",
+  "appTitle": "ACG To-Do",
+  "navHome": "Home",
+  "navLibrary": "Library",
+  "navCollection": "Collection",
+  "navSettings": "Settings",
+  "upNext": "Up next",
+  "openLibrary": "Open library",
+  "library": "Library",
+  "noInProgress": "Nothing in progress · browse the library",
+  "watchingCount": "Watching {count}",
+  "@watchingCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "priorityCount": "Priority {count}",
+  "@priorityCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "selectedCount": "Selected {count}",
+  "@selectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToShelf": "Add to shelf",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "save": "Save",
+  "close": "Close",
+  "more": "More",
+  "clear": "Clear",
+  "confirm": "Confirm",
+  "searchOnShelfHint": "Search your shelf…",
+  "searchResultCount": "Search \"{query}\" · {count} items",
+  "@searchResultCount": {
+    "placeholders": {
+      "query": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "noMatchForQuery": "No titles match \"{query}\"",
+  "@noMatchForQuery": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "tryOtherKeywords": "Try other keywords or clear filters",
+  "clearSearch": "Clear search",
+  "goAdd": "Add titles",
+  "folderEmptyTitle": "This shelf is empty",
+  "libraryEmptyTitle": "Nothing on the shelf yet",
+  "folderEmptyHint": "Drag titles in, or move them via ⋮",
+  "libraryEmptyHint": "Search and pin your first poster",
+  "goSearchAdd": "Search & add",
+  "coverFlowLabel": "Cover Flow  ·  {current}/{total}",
+  "@coverFlowLabel": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "todaysHero": "Today's hero",
+  "posterGacha": "Gacha",
+  "open": "Open",
+  "pinHero": "Pin",
+  "heroPinned": "Pinned",
+  "plusOne": "+1",
+  "prevPoster": "Previous poster",
+  "nextPoster": "Next poster",
+  "language": "Language",
+  "languageSystem": "System",
+  "languageZh": "Traditional Chinese",
+  "languageEn": "English",
+  "languageSubtitle": "Default follows the system language",
+  "sectionAppearance": "Appearance",
+  "switchToWall": "Poster wall",
+  "switchToBookshelf": "Bookshelf",
+  "shelfStyleSpine": "Spine shelf · tap for cover bricks",
+  "shelfStyleFace": "Cover shelf · tap for spines",
+  "heroEmptyHint": "Add titles and this becomes today's hero",
+  "searchAndAdd": "Search & add",
+  "viewAll": "View all",
+
+  "sectionStorage": "Storage",
+  "sectionBangumi": "Bangumi account",
+  "sectionGoals": "Progress goals",
+  "sectionTheme": "Theme",
+  "sectionHomeLook": "Home appearance",
+  "sectionSearch": "Search",
+  "sectionNotifications": "Notifications",
+  "sectionData": "Data",
+  "sectionAbout": "About",
+
+  "bangumiLinked": "Linked: {username}",
+  "@bangumiLinked": {
+    "placeholders": {
+      "username": { "type": "String" }
+    }
+  },
+  "bangumiTapUnlink": "Tap to unlink",
+  "tokenSaveToDisk": "Save token to disk library",
+  "tokenPersistOn": "Saved in library.db (survives clearing browser data)",
+  "tokenPersistOff": "Browser only by default; enable to also write to disk (opt-in)",
+  "tokenSavedToDisk": "Token saved to disk library",
+  "tokenBrowserOnly": "Token storage set back to browser only",
+  "importBangumiCollection": "Import my collection",
+  "importBangumiCollectionHint": "Import plan-to-watch / watching / completed from Bangumi",
+  "bangumiTokenLabel": "Bangumi Token",
+  "bangumiTokenHint": "Paste your Access Token",
+  "verifyAndLink": "Verify & link",
+  "bangumiTokenHelp": "Get a token from bgm.tv settings",
+
+  "goalToday": "Daily goal",
+  "goalRolling": "Last {days}-day goal",
+  "@goalRolling": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "goalMonth": "Monthly goal",
+  "goalYear": "Yearly goal",
+  "daysLabel": "Days",
+
+  "themeFollowSystem": "Follow system light/dark",
+  "themeSystemDetail": "Day: {light} · Night: {dark}",
+  "@themeSystemDetail": {
+    "placeholders": {
+      "light": { "type": "String" },
+      "dark": { "type": "String" }
+    }
+  },
+  "themeManualHint": "Tap any theme to apply instantly",
+  "themeDayPacks": "Day themes",
+  "themeNightPacks": "Night themes",
+  "themeShowingNow": "Showing now: {label} (from system light/dark)",
+  "@themeShowingNow": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+
+  "posterSize": "Library poster size",
+  "densityGallery": "Gallery",
+  "densityStandard": "Standard",
+  "densityCompact": "Compact",
+  "posterCrop": "Library poster crop",
+  "fitCover": "Fill & crop",
+  "fitContain": "Fit whole",
+  "posterFitHint": "Affects library wall only. Home hero / gacha stay fill.",
+  "homeHeroSetting": "Home hero poster",
+  "heroModeDaily": "Daily",
+  "heroModePinned": "Pinned",
+  "heroModeOff": "Off",
+  "heroModeHint": "Pin: home hero pin button or gacha “set as home poster”. Arrows/swipe only browse; they don't change pin tiers.",
+  "funMode": "Fun mode",
+  "funModeHint": "Master switch: +1 hit FX / COMBO / home particles. Off = light toast only for +1.",
+  "funParticles": "Fun particles",
+  "funParticlesOn": "Light particles on home hero (petals / stardust); OS reduce-motion forces off",
+  "funParticlesNeedFun": "Turn on Fun mode first",
+
+  "searchT2s": "Bangumi search trad→simp",
+  "searchT2sHint": "Convert Traditional keywords to Simplified before search",
+  "titleS2t": "Title simp→trad",
+  "titleS2tHint": "Convert Simplified titles to Traditional when adding and displaying",
+
+  "migrateHiveToServer": "Upload browser data to disk library",
+  "migrateHiveDetail": "Hive items {items} · folders {folders} → library.db",
+  "@migrateHiveDetail": {
+    "placeholders": {
+      "items": { "type": "int" },
+      "folders": { "type": "int" }
+    }
+  },
+  "migrateHiveEmpty": "No browser items to migrate",
+  "exportBackup": "Export backup",
+  "importBackup": "Import backup",
+  "importBackupHint": "Merge another origin's library, or restore JSON",
+  "clearLocalItems": "Clear local items",
+  "clearLocalItemsServerHint": "Delete all items in the disk library (folders kept)",
+  "clearLocalItemsHiveHint": "Delete all items in this browser origin (folders kept)",
+  "clearLocalItemsTitle": "Clear local items?",
+  "clearLocalItemsServerBody": "Deletes all items in the disk library (SQLite). Cannot undo. Export a backup first.",
+  "clearLocalItemsHiveBody": "Deletes all items under this browser origin. Cannot undo. Export a backup first.",
+  "clearedLocalItems": "Local items cleared",
+  "dataSources": "Data sources",
+  "dataSourcesValue": "AniList / Bangumi",
+  "version": "Version",
+  "hardReload": "Force reload",
+  "hardReloadHint": "Clear Service Worker / cache then reload (if UI looks stale after updates)",
+  "hardReloadTitle": "Force reload?",
+  "hardReloadBody": "Unregisters the Service Worker, clears Cache Storage, then reloads. Your library data is not deleted.",
+  "hardReloadConfirm": "Reload",
+  "backupNeverExported": "Download JSON (items, folders, goals) · not exported yet{hiveHint}",
+  "@backupNeverExported": {
+    "placeholders": {
+      "hiveHint": { "type": "String" }
+    }
+  },
+  "backupLastExported": "Last {stamp}{stale}{hiveHint}",
+  "@backupLastExported": {
+    "placeholders": {
+      "stamp": { "type": "String" },
+      "stale": { "type": "String" },
+      "hiveHint": { "type": "String" }
+    }
+  },
+  "backupStaleHint": " · consider re-exporting",
+  "backupHiveHint": " · Hive browser library",
+
+  "collection": "Collection",
+  "add": "Add",
+  "collectionHint": "Tap a folder to open the library; long-press to rename or delete.",
+  "newFolder": "New folder",
+  "folderCreated": "Created “{name}”",
+  "@folderCreated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "rename": "Rename",
+  "deleteFolder": "Delete folder",
+  "deleteFolderItemsUncategorized": "Items return to Uncategorized",
+  "deleteFolderTitle": "Delete folder?",
+  "deleteFolderBody": "“{name}” will be deleted; items inside return to Uncategorized.",
+  "@deleteFolderBody": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "uncategorized": "Uncategorized",
+  "noFoldersYet": "No folders yet",
+  "noFoldersHint": "Create folders to organize titles, or search and add first.",
+  "addFolder": "Add folder",
+
+  "searchAddTitle": "Search & add",
+  "batch": "Batch",
+  "manual": "Manual",
+  "searchCategoryHint": "Search {category}…",
+  "@searchCategoryHint": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "convertedToSimp": "Searching Simplified: {query}",
+  "@convertedToSimp": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "anilistNoGames": "AniList does not support games",
+  "anilistNoGamesHint": "Switch to Bangumi, or create manually",
+  "manualCreate": "Create manually",
+  "typeToSearch": "Type a keyword to search",
+  "typeToSearchHint": "You can add many without leaving this page",
+  "noResults": "No results",
+  "noResultsHint": "Try other keywords, or create manually",
+  "itemAdded": "Added “{title}”",
+  "@itemAdded": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "itemAlreadyInList": "“{title}” is already on the list",
+  "@itemAlreadyInList": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "gachaCloseBarrier": "Close gacha",
+  "gachaRolling": "Rolling…",
+  "gachaSsrTitle": "SSR! Today's fate poster",
+  "gachaGotIt": "You got it!",
+  "gachaFunOnly": "For fun · doesn't change pins",
+  "gachaRarityLine": "{label} · {flavor} · fun only, no pin change",
+  "@gachaRarityLine": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "flavor": { "type": "String" }
+    }
+  },
+  "gachaAgain": "Roll again",
+  "gachaOpenItem": "Open",
+  "gachaSetHomeHero": "Set as home poster",
+  "setAsHomeHero": "Set “{title}” as home poster",
+  "@setAsHomeHero": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "heroUnpinnedDaily": "Back to daily hero",
+  "heroPinnedSnack": "Set “{title}” as home poster",
+  "@heroPinnedSnack": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "todayProgressShort": "Today {current}/{target}",
+  "@todayProgressShort": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "target": { "type": "int" }
+    }
+  },
+  "resetTodayTitle": "Reset today's progress?",
+  "resetTodayBody": "Zeros today's accumulated progress.\nMonth / rolling / year goals are not cleared.",
+  "reset": "Reset",
+  "todayProgressReset": "Today's progress reset to zero",
+  "noGoalsSet": "No goals configured yet",
+  "todayProgress": "Today's progress",
+  "completed": "Completed",
+  "resetToday": "Reset today",
+  "todayGoalDone": "Daily goal complete",
+  "remainingUnits": "{count} left",
+  "@remainingUnits": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "suggestedNext": "Suggested next",
+
+  "sort": "Sort",
+  "sortManual": "Manual",
+  "sortDeadline": "Deadline",
+  "sortUpdated": "Recently updated",
+  "sortCreated": "Recently added",
+  "sortTitle": "Title",
+  "sortSiteScore": "Site score",
+  "sortMyScore": "My score",
+  "sortProgress": "Progress",
+  "sortAscending": "Ascending",
+  "sortDescending": "Descending",
+  "select": "Select",
+  "stats": "Stats",
+  "sortMenuHeader": "Sort · {mode} · {dir}",
+  "@sortMenuHeader": {
+    "placeholders": {
+      "mode": { "type": "String" },
+      "dir": { "type": "String" }
+    }
+  },
+
+  "pinWatching": "Watching",
+  "pinPriority": "Priority",
+  "pinNone": "None",
+  "statusInProgress": "In progress",
+  "statusPaused": "Paused",
+  "statusDropped": "Dropped",
+  "statusCompleted": "Completed",
+
+  "notifMaster": "All reminders",
+  "notifMasterHint": "When off, no new reminders are created",
+  "notifDeadline": "Deadline reminders",
+  "notifDeadlineHint": "Fire by the “days left” chips below",
+  "notifOffsetLabel": "Remind when days left",
+  "notifDayZero": "Due day",
+  "notifDaysN": "{days} d",
+  "@notifDaysN": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "notifOverdueAlso": "Also remind when overdue",
+  "notifStale": "Stale progress",
+  "notifStaleHint": "No progress for more than {days} days",
+  "@notifStaleHint": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "notifStaleDays": "Stale days",
+  "notifDailyGoal": "Daily goal reminder",
+  "notifDailyGoalHint": "Remind once a day when under target",
+  "browserNotifications": "Browser notifications",
+  "browserAllow": "Allow",
+  "browserPermResult": "Permission: {status}",
+  "@browserPermResult": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  },
+  "browserNotifHint": "Web: reminders go to the in-app inbox; after Allow you may also get system toasts. No background push when the tab is closed.",
+  "runReminderCheck": "Check reminders now",
+  "runReminderCheckHint": "Generate notifications from current items and goals",
+  "noNewReminders": "No new reminders",
+  "newRemindersCount": "Added {count} reminders",
+  "@newRemindersCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "browserPermGranted": "System notifications allowed",
+  "browserPermDenied": "Denied (inbox still works)",
+  "browserPermDefault": "Permission not requested yet",
+  "browserPermUnsupported": "Not supported",
+
+  "itemNotFound": "Item not found",
+  "editItem": "Edit item",
+  "remindOff": "No reminders",
+  "remindCustom": "Custom {offsets}",
+  "@remindCustom": {
+    "placeholders": {
+      "offsets": { "type": "String" }
+    }
+  },
+  "remindGlobal": "Use global reminder days",
+  "pinAction": "Pin",
+  "unpinAction": "Don't pin",
+  "link": "Link",
+  "myScore": "My score",
+  "myScoreValue": "Mine {score}",
+  "@myScoreValue": {
+    "placeholders": {
+      "score": { "type": "String" }
+    }
+  },
+  "noDeadline": "No deadline",
+  "sectionSummary": "Summary",
+  "sectionTags": "Tags",
+  "sectionNotes": "Notes",
+  "expand": "Expand",
+  "collapse": "Collapse",
+  "notesHint": "Progress notes, links, thoughts…",
+  "addedOn": "Added {date}",
+  "@addedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "completedOn": "Done {date}",
+  "@completedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "folder": "Folder",
+  "deadline": "Deadline",
+  "details": "Details",
+  "markComplete": "Mark complete",
+  "uncomplete": "Undo complete",
+  "setTotalFirst": "Set total first",
+  "lastProgressToday": "Last progress · today",
+  "lastProgressYesterday": "Last progress · yesterday",
+  "lastProgressDaysAgo": "Last progress · {days}d ago",
+  "@lastProgressDaysAgo": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "lastProgressOn": "Last progress · {date}",
+  "@lastProgressOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "editTotal": "Edit total",
+  "setTotal": "Set total",
+  "totalUnknown": "Total unknown · set on the right",
+  "totalUnknownSlider": "Total unknown · set on the right to use the slider",
+  "bookmarkAt": "Bookmark {units}",
+  "@bookmarkAt": {
+    "placeholders": {
+      "units": { "type": "int" }
+    }
+  },
+  "setBookmark": "Set bookmark",
+  "titleRequired": "Title is required",
+  "title": "Title",
+  "type": "Type",
+  "unitLabel": "Unit (ep/vol/ch…)",
+  "status": "Status",
+  "pinLevel": "Pin level",
+  "myScoreWithValue": "My score: {value}",
+  "@myScoreWithValue": {
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "myScoreUnrated": "My score: none",
+  "clearScore": "Clear score",
+  "siteScoreReadonly": "Site score ★ {score} (read-only)",
+  "@siteScoreReadonly": {
+    "placeholders": {
+      "score": { "type": "String" }
+    }
+  },
+  "tags": "Tags",
+
+  "manualCreateTitle": "Create manually",
+  "category": "Category",
+  "titleRequiredLabel": "Title *",
+  "titleHint": "Title name",
+  "posterUrlOptional": "Poster image URL (optional)",
+  "totalUnitsOptional": "Total {unit} (optional)",
+  "@totalUnitsOptional": {
+    "placeholders": {
+      "unit": { "type": "String" }
+    }
+  },
+  "totalUnitsPercentOptional": "Total (percent, optional)",
+  "example12": "e.g. 12",
+  "deadlineOptional": "Deadline (optional)",
+  "pickDate": "Pick a date",
+  "createItem": "Create item",
+
+  "batchAddTitle": "Batch add",
+  "batchHint": "One title per line, max 30\ne.g.\nMushoku Tensei\nThe Apothecary Diaries\n…",
+  "previewSearch": "Preview search",
+  "searching": "Searching…",
+  "backToEdit": "Back to edit",
+  "adding": "Adding…",
+  "addNItems": "Add {count}",
+  "@addNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noItemsToAdd": "Nothing to add",
+  "addedNSkippedDupes": "Added {count} (skipped duplicates)",
+  "@addedNSkippedDupes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorNoResult": "No result",
+  "errorAlreadyInList": "Already listed",
+  "errorSearchFailed": "Search failed",
+
+  "importCollectionTitle": "Import collection",
+  "importN": "Import ({count})",
+  "@importN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importNItems": "Import {count} items",
+  "@importNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classification": "Status group",
+  "emptyCollectionGroup": "Nothing in this group",
+  "bgmWatching": "Watching",
+  "bgmPlan": "Plan to watch",
+  "bgmCompleted": "Completed",
+  "bgmOnHold": "On hold",
+  "bgmDropped": "Dropped",
+  "alreadyExists": "Already exists",
+  "epsCount": "{count} eps",
+  "@epsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorNoToken": "No token",
+  "errorLoadFailed": "Load failed: {error}",
+  "@errorLoadFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorImportFailed": "Import failed: {error}",
+  "@errorImportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "importedNItems": "Imported {count} items",
+  "@importedNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "notificationsCenter": "Notifications",
+  "clearAll": "Clear all",
+  "filterDailyGoal": "Daily goal",
+  "filterOverdue": "Overdue",
+  "filterStale": "Stale",
+  "dueToday": "Due today",
+  "dueTomorrow": "Due tomorrow",
+  "dueInNDays": "Due in {days} days",
+  "@dueInNDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "dailyGoalIncomplete": "Daily goal not met",
+  "overdueLabel": "Overdue",
+  "staleMessage": "Progress stalled — time to move",
+  "dailyGoalNotMet": "Haven't hit today's unit goal yet",
+  "noNotifications": "No notifications yet",
+  "checkNow": "Check now",
+
+  "skip": "Skip",
+  "next": "Next",
+  "getStarted": "Get started",
+  "onboardWelcomeTitle": "Welcome to ACG To-Do",
+  "onboardWelcomeBody": "Track Anime, Manga, Light Novels, and Games",
+  "onboardProgressTitle": "Progress tracking",
+  "onboardProgressBody": "Log episodes watched, chapters read, or game completion %",
+  "onboardDeadlineTitle": "Don't miss deadlines",
+  "onboardDeadlineBody": "Set target dates and get reminders as they approach",
+
+  "all": "All",
+  "goalProgress": "Goal progress",
+  "goalProgressHint": "Only clears goal totals (today/rolling/month/year), not item units.",
+  "resetAllGoalsTitle": "Reset all goal progress?",
+  "resetAllGoalsBody": "Clears goal totals for every day. Item progress is unchanged.",
+  "resetAll": "Reset all",
+  "categoryDistribution": "By category",
+  "last14Days": "Last 14 days",
+  "statsEmpty": "Add items to see stats",
+  "goalsNotEnabled": "No goals enabled",
+  "resetPeriodTitle": "Reset {label} progress?",
+  "@resetPeriodTitle": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "resetPeriodBody": "Only clears goal totals for “{label}”. Item units stay the same.",
+  "@resetPeriodBody": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "done": "Done",
+  "resetPeriodTooltip": "Reset {label}",
+  "@resetPeriodTooltip": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "goalsResetDone": "Goal progress reset",
+
+  "importBackupTitle": "Import backup",
+  "importBackupDesc": "Merge another origin's library, or restore a JSON backup.",
+  "pickJsonFile": "Choose JSON file",
+  "parsePasted": "Parse pasted JSON",
+  "pasteJsonHint": "Or paste backup JSON here…",
+  "mode": "Mode",
+  "merge": "Merge",
+  "replace": "Replace",
+  "mergeProgressKeepGoals": "Also merge daily progress (keep local goal settings)",
+  "restoreGoalsAndProgress": "Also restore goals and progress settings",
+  "previewWriteN": "Will write {count} items",
+  "@previewWriteN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "previewMergeDetail": "Add {added} · update {merged} · unchanged {unchanged} · new folders {folders}",
+  "@previewMergeDetail": {
+    "placeholders": {
+      "added": { "type": "int" },
+      "merged": { "type": "int" },
+      "unchanged": { "type": "int" },
+      "folders": { "type": "int" }
+    }
+  },
+  "confirmImport": "Confirm import",
+  "replaceLocalTitle": "Replace local data?",
+  "replaceLocalBody": "Clears all local items then writes the backup. Cannot undo. Continue?",
+  "confirmReplace": "Replace",
+  "restoredN": "Restored: {count} items",
+  "@restoredN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "mergedN": "Merged: added {added}, updated {merged}",
+  "@mergedN": {
+    "placeholders": {
+      "added": { "type": "int" },
+      "merged": { "type": "int" }
+    }
+  },
+  "errorReadBackup": "Can't read backup: {error}",
+  "@errorReadBackup": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorPickFile": "File pick failed: {error}",
+  "@errorPickFile": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorPasteEmpty": "Paste JSON first",
+  "errorImportGeneric": "Import failed: {error}",
+  "@errorImportGeneric": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "downloadedName": "Downloaded {name}",
+  "@downloadedName": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "downloadFailedCopied": "Couldn't download file; full JSON copied to clipboard",
+
+  "migrateTitle": "Upload browser data to disk",
+  "migrateDesc": "Merge IndexedDB (Hive) items into library.db.",
+  "migrateCounts": "Browser: items {hiveItems} · folders {hiveFolders}\nDisk: items {diskItems} · folders {diskFolders}",
+  "@migrateCounts": {
+    "placeholders": {
+      "hiveItems": { "type": "String" },
+      "hiveFolders": { "type": "String" },
+      "diskItems": { "type": "int" },
+      "diskFolders": { "type": "int" }
+    }
+  },
+  "mergeDailyProgress": "Also merge daily progress",
+  "overwriteGoalsUi": "Overwrite goals / appearance (use browser copy)",
+  "confirmMigrate": "Confirm migrate",
+  "replaceDiskTitle": "Replace disk library?",
+  "replaceDiskBody": "Overwrites disk items with browser data. Cannot undo. Export a backup first.",
+  "migratedReplaceN": "Disk replaced: {count} items",
+  "@migratedReplaceN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorHiveEmpty": "Browser (Hive) has no items or folders to migrate",
+  "errorReadHive": "Can't read browser data: {error}",
+  "@errorReadHive": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorMigrateFailed": "Migrate failed: {error}",
+  "@errorMigrateFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "previewMigrateWrite": "Will write {count} items",
+  "@previewMigrateWrite": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "previewMigrateMerge": "Add {added} · update {merged} · new folders {folders}",
+  "@previewMigrateMerge": {
+    "placeholders": {
+      "added": { "type": "int" },
+      "merged": { "type": "int" },
+      "folders": { "type": "int" }
+    }
+  },
+
+  "unitEp": "ep",
+  "unitCh": "ch",
+  "unitVol": "vol",
+  "countdownOverdue": "Overdue",
+  "countdownToday": "Today",
+  "countdownTomorrow": "Tomorrow",
+  "countdownInDays": "In {days} days",
+  "@countdownInDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "gachaFlavorN": "Common",
+  "gachaFlavorR": "Rare",
+  "gachaFlavorSr": "Super rare",
+  "gachaFlavorSsr": "Legendary",
+
+  "batchDeleteTitle": "Delete selected",
+  "batchDeleteBody": "Delete {count} items? Cannot undo.",
+  "@batchDeleteBody": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "deletedNItems": "Deleted {count} items",
+  "@deletedNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "deleteItemTitle": "Delete item",
+  "deleteItemBody": "Delete “{title}”? Cannot undo.",
+  "@deleteItemBody": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "deleted": "Deleted",
+  "shelfOrderUpdated": "Shelf order updated (manual sort)",
+  "pinnedToWatching": "Pinned to Watching",
+  "pinnedToPriority": "Pinned to Priority",
+  "unpinned": "Unpinned",
+  "movedToFolder": "Moved to “{name}”",
+  "@movedToFolder": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "openDetail": "Open detail",
+  "setHomeHeroMenu": "Set as home poster",
+  "setHomeHeroMenuHint": "Doesn't change pin tiers · only the home hero",
+  "moveToFolder": "Move to folder",
+  "pinToWatching": "Pin to Watching",
+  "pinToPriority": "Pin to Priority",
+  "checkedPinWatching": "✓ Watching",
+  "checkedPinPriority": "✓ Priority",
+  "removePin": "Unpin",
+  "editRemark": "Edit notes",
+  "deadlineAndReminders": "Deadline & reminders",
+  "allTags": "All tags",
+  "noTags": "No tags",
+  "newFolderShort": "New",
+
+  "moveToTier": "Move to {tier}",
+  "@moveToTier": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "movedToTier": "Moved to {tier}",
+  "@movedToTier": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "pinListCount": "{count} · long-press to reorder",
+  "@pinListCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "pinListEmpty": "No items yet",
+  "pinListEmptyTitle": "No {tier} items yet",
+  "@pinListEmptyTitle": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "pinListEmptyHint": "Use ⋮ on an item to pin to {tier}",
+  "@pinListEmptyHint": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "backHome": "Back home",
+  "deleteWorkTitle": "Delete title",
+  "deleteWorkBody": "Delete “{title}”?",
+  "@deleteWorkBody": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "deadlineRemindTitle": "Deadline & reminders",
+  "pick": "Pick",
+  "change": "Change",
+  "clearDeadline": "Clear deadline",
+  "remindDaysLeft": "Remind (days left until due)",
+  "useGlobalRemind": "Use global settings ({days} days)",
+  "@useGlobalRemind": {
+    "placeholders": {
+      "days": { "type": "String" }
+    }
+  },
+  "customRemindDays": "Custom reminder days",
+  "noRemindThisItem": "No reminders for this item",
+
+  "setTotalUnitsTitle": "Set total {unit}",
+  "@setTotalUnitsTitle": {
+    "placeholders": {
+      "unit": { "type": "String" }
+    }
+  },
+  "totalHintEmptyUnknown": "e.g. 12 (empty = unknown)",
+
+  "createAndMove": "Create & move",
+  "folderNameHint": "e.g. Winter season, commute manga",
+
+  "continueRecent": "By recent progress",
+  "continueWithPins": "Recent progress · includes pins",
+  "dragToReorderRight": "Drag right handle to reorder",
+  "suggest": "Suggest",
+
+  "myScoreShort": "Me {score}",
+  "@myScoreShort": {
+    "placeholders": {
+      "score": { "type": "String" }
+    }
+  },
+  "staleBadge": "Stale",
+  "onShelf": "On shelf",
+  "unrated": "Unrated",
+  "addTagHint": "Add tag then press Enter",
+
+  "reloadingDisk": "Disk library detected, reloading…",
+  "healthFailLocal": "Still can't reach /api/health — run proxy on 8080",
+  "healthFailCloud": "This origin has no disk library API (static cloud = browser storage)",
+  "localDiskTitle": "Local disk library",
+  "cloudBrowserTitle": "Cloud browser storage",
+  "localDiskHelp": "Proper local setup:\n1. flutter build web\n2. python proxy_server.py\n3. Open only http://127.0.0.1:8080\n\nflutter run on a random port falls back to browser Hive; clearing cache may wipe items.",
+  "cloudBrowserHelp": "This URL is a static deploy (e.g. Cloudflare Pages).\n\nItems live in **this browser** (Hive / IndexedDB), not a shared cloud DB.\n\nPosters load via same-origin /proxy (Pages Function or local proxy).",
+  "goBackupSettings": "Go to backup settings",
+  "gotIt": "Got it",
+  "sandboxPortHint": "Sandbox :8090 (todo_copy2) · production DB is :8080 — interaction experiments stay here",
+  "notConnectedDisk": "Not connected to local disk library. Run python proxy_server.py and open http://127.0.0.1:8080 so items/goals survive cache clears.",
+  "browserDataRisk": "Data is in this browser (not a shared cloud library). Clearing the site or switching devices may lose items — export backups regularly in Settings.",
+  "retryConnect": "Retry connection",
+  "help": "Help",
+
+  "backendServerTitle": "Disk library (SQLite)",
+  "backendHiveTitle": "Browser (Hive)",
+  "backendHiveDetail": "Clearing site data wipes items and goals",
+  "bootstrapFailed": "Startup failed\n\nAfter an app upgrade, try:\n1. Open in a private window, or\n2. Clear this site's data then reload\n   (F12 → Application → Clear site data)\n\nError:\n{error}\n\n{stack}",
+  "@bootstrapFailed": {
+    "placeholders": {
+      "error": { "type": "String" },
+      "stack": { "type": "String" }
+    }
+  },
+  "bangumiVerifyFailed": "Verification failed: check that the token is valid",
+  "bangumiVerifyFailedDetail": "Verification failed: {error}",
+  "@bangumiVerifyFailedDetail": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "bangumiImportFailed": "Import failed: {error}",
+  "@bangumiImportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "systemFolderLocked": "“Completed” is a system folder and can't be renamed or deleted",
+  "goalPeriodDay": "Today",
+  "goalPeriodRolling": "Last {days} days",
+  "@goalPeriodRolling": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "goalPeriodMonth": "This month",
+  "goalPeriodYear": "This year",
+
+  "themePackPaper": "Paper",
+  "themePackNight": "Night",
+  "themePackInk": "Ink",
+  "themePackSakura": "Sakura",
+  "themePackMori": "Mori",
+  "themePackDune": "Dune"
+}

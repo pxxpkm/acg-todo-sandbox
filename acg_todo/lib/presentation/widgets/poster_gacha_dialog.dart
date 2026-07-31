@@ -6,11 +6,13 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/core/utils/item_display.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/services/gacha_rarity.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/home_hero_pool.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
@@ -22,10 +24,11 @@ Future<void> showPosterGachaDialog(
   required List<Item> items,
   required void Function(Item item) onOpenItem,
 }) {
+  final l10n = AppLocalizations.of(context);
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: '關閉抽海報',
+    barrierLabel: l10n.gachaCloseBarrier,
     barrierColor: Colors.black.withValues(alpha: 0.68),
     transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (ctx, a1, a2) {
@@ -146,10 +149,11 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
     await ref.read(goalSettingsStoreProvider).pinHomeHero(item.id);
     ref.read(dailyGoalTickProvider.notifier).state++;
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已設「${item.title}」為主頁海報'),
+        content: Text(l10n.setAsHomeHero(item.title)),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 1200),
       ),
@@ -158,6 +162,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final s2t = ref.watch(goalSettingsStoreProvider).titleSimpToTrad;
     final shown = _display;
     final color = shown != null
@@ -192,10 +197,10 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
               children: [
                 Text(
                   _rolling
-                      ? '抽海報中…'
+                      ? l10n.gachaRolling
                       : (_rarity == GachaRarity.ssr
-                            ? 'SSR！今日命運海報'
-                            : '抽到了！'),
+                            ? l10n.gachaSsrTitle
+                            : l10n.gachaGotIt),
                   style: AppTypography.title.copyWith(
                     color: Colors.white,
                     fontSize: 20,
@@ -204,8 +209,11 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                 const SizedBox(height: 4),
                 Text(
                   _rarity == null
-                      ? '純娛樂 · 不影響釘選'
-                      : '${_rarity!.label} · ${_rarity!.flavor} · 純娛樂不改釘選',
+                      ? l10n.gachaFunOnly
+                      : l10n.gachaRarityLine(
+                          _rarity!.label,
+                          gachaFlavorL10n(l10n, _rarity!.name),
+                        ),
                   style: AppTypography.micro.copyWith(
                     color: _rarity == null ? Colors.white70 : _rarityColor,
                   ),
@@ -396,7 +404,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                         FilledButton.icon(
                           onPressed: _startRoll,
                           icon: const Icon(Icons.casino, size: 18),
-                          label: const Text('再抽一次'),
+                          label: Text(l10n.gachaAgain),
                         ),
                         FilledButton.tonalIcon(
                           style: FilledButton.styleFrom(
@@ -409,7 +417,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                             widget.onOpenItem(item);
                           },
                           icon: const Icon(Icons.open_in_new, size: 18),
-                          label: const Text('去看看'),
+                          label: Text(l10n.gachaOpenItem),
                         ),
                         TextButton.icon(
                           style: TextButton.styleFrom(
@@ -417,14 +425,14 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                           ),
                           onPressed: () => _setAsHomeHero(_result!),
                           icon: const Icon(Icons.image_outlined, size: 18),
-                          label: const Text('設為主頁海報'),
+                          label: Text(l10n.gachaSetHomeHero),
                         ),
                         TextButton(
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.white70,
                           ),
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('關閉'),
+                          child: Text(l10n.close),
                         ),
                       ],
                     ),
@@ -433,7 +441,7 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
                   TextButton(
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('關閉'),
+                    child: Text(l10n.close),
                   ),
               ],
             ),

@@ -9,6 +9,7 @@ import 'package:acg_todo/core/utils/item_display.dart';
 import 'package:acg_todo/data/metadata/source_candidate.dart';
 import 'package:acg_todo/data/models/media_source.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/providers/search_facade.dart';
@@ -36,13 +37,16 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Future<void> _addItem(SourceCandidate c) async {
     final id = await ref.read(searchFacadeProvider.notifier).addCandidate(c);
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     final title = displayTitle(
       c.displayName,
       simpToTrad: ref.read(goalSettingsStoreProvider).titleSimpToTrad,
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(id != null ? '已新增「$title」' : '「$title」已在清單中'),
+        content: Text(
+          id != null ? l10n.itemAdded(title) : l10n.itemAlreadyInList(title),
+        ),
         duration: const Duration(milliseconds: 1200),
         behavior: SnackBarBehavior.floating,
       ),
@@ -51,6 +55,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     ref.watch(dailyGoalTickProvider);
     final facade = ref.watch(searchFacadeProvider);
     final facadeN = ref.read(searchFacadeProvider.notifier);
@@ -67,11 +72,13 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
-                  Expanded(child: Text('搜尋新增', style: AppTypography.title)),
+                  Expanded(
+                    child: Text(l10n.searchAddTitle, style: AppTypography.title),
+                  ),
                   TextButton.icon(
                     onPressed: () => context.push('/batch-add'),
                     icon: const Icon(Icons.playlist_add, size: 18),
-                    label: const Text('批量'),
+                    label: Text(l10n.batch),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.manga,
                     ),
@@ -79,7 +86,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   TextButton.icon(
                     onPressed: () => context.push('/manual-entry'),
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('手動'),
+                    label: Text(l10n.manual),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.lightNovel,
                     ),
@@ -140,7 +147,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   autofocus: true,
                   style: AppTypography.body,
                   decoration: InputDecoration(
-                    hintText: '搜尋 ${facade.category.label}...',
+                    hintText: l10n.searchCategoryHint(facade.category.label),
                     hintStyle: AppTypography.body.copyWith(
                       color: AppColors.inkMuted,
                     ),
@@ -174,7 +181,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 child: Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    '已轉簡體搜尋：${facade.convertedQuery}',
+                    l10n.convertedToSimp(facade.convertedQuery!),
                     style: AppTypography.micro.copyWith(
                       color: AppColors.inkMuted,
                     ),
@@ -182,38 +189,42 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                 ),
               ),
             const SizedBox(height: 16),
-            Expanded(child: _buildContent(facade, facadeN)),
+            Expanded(child: _buildContent(facade, facadeN, l10n)),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildContent(SearchFacadeState facade, SearchFacade facadeN) {
+  Widget _buildContent(
+    SearchFacadeState facade,
+    SearchFacade facadeN,
+    AppLocalizations l10n,
+  ) {
     if (facade.category == ItemCategory.game &&
         facade.source == MediaSource.anilist) {
       return SearchEmptyPanel(
         icon: Icons.sports_esports_outlined,
-        title: 'AniList 不支援遊戲',
-        subtitle: '請切換 Bangumi，或改用手動建立',
-        actionLabel: '手動建立',
+        title: l10n.anilistNoGames,
+        subtitle: l10n.anilistNoGamesHint,
+        actionLabel: l10n.manualCreate,
         onAction: () => context.push('/manual-entry'),
       );
     }
     if (facade.loading) return _shimmerList();
     if (_searchController.text.trim().isEmpty) {
-      return const SearchEmptyPanel(
+      return SearchEmptyPanel(
         icon: Icons.search,
-        title: '輸入關鍵字搜尋',
-        subtitle: '可連續新增，不會自動返回主頁',
+        title: l10n.typeToSearch,
+        subtitle: l10n.typeToSearchHint,
       );
     }
     if (facade.results.isEmpty) {
       return SearchEmptyPanel(
         icon: Icons.inbox_outlined,
-        title: '沒有結果',
-        subtitle: facade.error ?? '試試其他關鍵字，或手動建立',
-        actionLabel: '手動建立',
+        title: l10n.noResults,
+        subtitle: facade.error ?? l10n.noResultsHint,
+        actionLabel: l10n.manualCreate,
         onAction: () => context.push('/manual-entry'),
       );
     }

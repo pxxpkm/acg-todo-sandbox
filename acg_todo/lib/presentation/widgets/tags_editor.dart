@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/utils/tag_utils.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 
 class TagsEditor extends StatefulWidget {
   final List<String> tags;
@@ -70,7 +71,7 @@ class _TagsEditorState extends State<TagsEditor> {
         TextField(
           controller: _controller,
           decoration: InputDecoration(
-            hintText: '新增標籤後按 Enter',
+            hintText: AppLocalizations.of(context).addTagHint,
             isDense: true,
             filled: true,
             fillColor: AppColors.paperElevated,

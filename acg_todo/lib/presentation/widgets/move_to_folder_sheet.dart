@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:acg_todo/core/l10n/locale_settings.dart';
 import 'package:acg_todo/core/theme/app_colors.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/folders_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/widgets/folder_chip_bar.dart';
@@ -22,16 +24,20 @@ Future<void> showMoveToFolderSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
     ),
     builder: (ctx) {
+      final l10n = AppLocalizations.of(ctx);
       return SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Text(
-                '移到資料夾',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                l10n.moveToFolder,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
             ListTile(
@@ -41,7 +47,7 @@ Future<void> showMoveToFolderSheet(
                     : Icons.radio_button_off,
                 color: AppColors.textSecondary,
               ),
-              title: const Text('未分類'),
+              title: Text(l10n.uncategorized),
               onTap: () async {
                 await ref
                     .read(itemsNotifierProvider.notifier)
@@ -59,7 +65,7 @@ Future<void> showMoveToFolderSheet(
                       ? Color(folder.colorValue!)
                       : AppColors.manga,
                 ),
-                title: Text(folder.name),
+                title: Text(displayFolderName(l10n, folder)),
                 onTap: () async {
                   await ref
                       .read(itemsNotifierProvider.notifier)
@@ -72,12 +78,12 @@ Future<void> showMoveToFolderSheet(
                 Icons.create_new_folder_outlined,
                 color: AppColors.accent,
               ),
-              title: const Text('新建並移入'),
+              title: Text(l10n.createAndMove),
               onTap: () async {
                 Navigator.pop(ctx);
                 final name = await showFolderNameDialog(
                   context,
-                  title: '新建資料夾',
+                  title: l10n.newFolder,
                 );
                 if (name == null || name.isEmpty) return;
                 final folder = await ref

@@ -1,0 +1,961 @@
+{
+  "@@locale": "zh",
+  "appTitle": "ACG To-Do",
+  "navHome": "主頁",
+  "navLibrary": "媒體庫",
+  "navCollection": "收藏",
+  "navSettings": "設定",
+  "upNext": "接下來",
+  "openLibrary": "打開媒體庫",
+  "library": "媒體庫",
+  "noInProgress": "沒有進行中的作品 · 去媒體庫逛逛",
+  "watchingCount": "正在追 {count}",
+  "@watchingCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "priorityCount": "優先 {count}",
+  "@priorityCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "selectedCount": "已選 {count}",
+  "@selectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "addToShelf": "加入架上",
+  "cancel": "取消",
+  "delete": "刪除",
+  "save": "儲存",
+  "close": "關閉",
+  "more": "更多",
+  "clear": "清除",
+  "confirm": "確認",
+  "searchOnShelfHint": "搜尋架上作品…",
+  "searchResultCount": "搜尋「{query}」· {count} 筆",
+  "@searchResultCount": {
+    "placeholders": {
+      "query": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "noMatchForQuery": "沒有符合「{query}」的作品",
+  "@noMatchForQuery": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "tryOtherKeywords": "試試其他關鍵字，或清除篩選",
+  "clearSearch": "清除搜尋",
+  "goAdd": "去新增",
+  "folderEmptyTitle": "這個架子還是空的",
+  "libraryEmptyTitle": "架上還沒有作品",
+  "folderEmptyHint": "把作品拖進資料夾，或用 ⋮ 移入",
+  "libraryEmptyHint": "搜尋後放上第一張海報",
+  "goSearchAdd": "去搜尋新增",
+  "coverFlowLabel": "Cover Flow  ·  {current}/{total}",
+  "@coverFlowLabel": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "todaysHero": "今日主視覺",
+  "posterGacha": "抽海報",
+  "open": "開啟",
+  "pinHero": "固定",
+  "heroPinned": "已固定",
+  "plusOne": "+1",
+  "prevPoster": "上一張海報",
+  "nextPoster": "下一張海報",
+  "language": "語言",
+  "languageSystem": "跟隨系統",
+  "languageZh": "繁體中文",
+  "languageEn": "English",
+  "languageSubtitle": "預設跟隨系統語言（中文→繁中，其他→英文）",
+  "sectionAppearance": "外觀",
+  "switchToWall": "切換海報牆",
+  "switchToBookshelf": "切換書櫃",
+  "shelfStyleSpine": "書脊書櫃 · 撳轉封面磚",
+  "shelfStyleFace": "封面書櫃 · 撳轉書脊排",
+  "heroEmptyHint": "加入作品後，這裡會成為今日主視覺",
+  "searchAndAdd": "搜尋並加入",
+  "viewAll": "看全部",
+
+  "sectionStorage": "儲存位置",
+  "sectionBangumi": "Bangumi 帳號",
+  "sectionGoals": "進度目標",
+  "sectionTheme": "主題",
+  "sectionHomeLook": "主頁外觀",
+  "sectionSearch": "搜尋",
+  "sectionNotifications": "通知設定",
+  "sectionData": "資料",
+  "sectionAbout": "關於",
+
+  "bangumiLinked": "已連結：{username}",
+  "@bangumiLinked": {
+    "placeholders": {
+      "username": { "type": "String" }
+    }
+  },
+  "bangumiTapUnlink": "點擊取消連結",
+  "tokenSaveToDisk": "Token 存到磁碟庫",
+  "tokenPersistOn": "已寫入 library.db 設定（清瀏覽器仍保留）",
+  "tokenPersistOff": "預設只在瀏覽器；開啟後一併寫入磁碟（opt-in）",
+  "tokenSavedToDisk": "已將 Token 存到磁碟庫",
+  "tokenBrowserOnly": "已改回僅瀏覽器儲存",
+  "importBangumiCollection": "匯入我的收藏列表",
+  "importBangumiCollectionHint": "從 Bangumi 匯入你的想看/在看/看過",
+  "bangumiTokenLabel": "Bangumi Token",
+  "bangumiTokenHint": "貼上您的 Access Token",
+  "verifyAndLink": "驗證並連結",
+  "bangumiTokenHelp": "Token 可在 bgm.tv 設定頁取得",
+
+  "goalToday": "今日目標",
+  "goalRolling": "近 {days} 日目標",
+  "@goalRolling": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "goalMonth": "本月目標",
+  "goalYear": "今年目標",
+  "daysLabel": "天數",
+
+  "themeFollowSystem": "跟系統淺／深",
+  "themeSystemDetail": "日間用 {light} · 夜間用 {dark}",
+  "@themeSystemDetail": {
+    "placeholders": {
+      "light": { "type": "String" },
+      "dark": { "type": "String" }
+    }
+  },
+  "themeManualHint": "撳下面任何主題會即刻套用",
+  "themeDayPacks": "日間主題",
+  "themeNightPacks": "夜間主題",
+  "themeShowingNow": "目前顯示：{label}（由系統淺／深決定）",
+  "@themeShowingNow": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+
+  "posterSize": "媒體庫海報大小",
+  "densityGallery": "畫廊",
+  "densityStandard": "標準",
+  "densityCompact": "緊湊",
+  "posterCrop": "媒體庫海報裁切",
+  "fitCover": "填滿裁切",
+  "fitContain": "完整顯示",
+  "posterFitHint": "僅影響媒體庫海報牆。主頁大海報 / 抽海報維持填滿。",
+  "homeHeroSetting": "主頁大海報",
+  "heroModeDaily": "每日",
+  "heroModePinned": "固定",
+  "heroModeOff": "關閉",
+  "heroModeHint": "固定：主頁海報「固定」鈕或抽海報「設為主頁海報」。箭嘴/滑動只瀏覽，不改釘選。",
+  "funMode": "趣味模式",
+  "funModeHint": "總開關：+1 打擊感 / COMBO / 主頁粒子。關閉後 +1 只留輕提示",
+  "funParticles": "趣味粒子",
+  "funParticlesOn": "主頁海報輕微粒子（櫻花／星塵）；系統「減少動效」會強制關閉",
+  "funParticlesNeedFun": "需先開啟「趣味模式」",
+
+  "searchT2s": "Bangumi 搜尋繁轉簡",
+  "searchT2sHint": "繁體關鍵字自動轉簡體再搜尋",
+  "titleS2t": "標題簡轉繁",
+  "titleS2tHint": "新增與顯示時把簡體標題轉成繁體",
+
+  "migrateHiveToServer": "上傳瀏覽器資料到磁碟庫",
+  "migrateHiveDetail": "Hive 作品 {items} · 資料夾 {folders} → library.db",
+  "@migrateHiveDetail": {
+    "placeholders": {
+      "items": { "type": "int" },
+      "folders": { "type": "int" }
+    }
+  },
+  "migrateHiveEmpty": "瀏覽器無作品可遷移",
+  "exportBackup": "匯出備份",
+  "importBackup": "匯入備份",
+  "importBackupHint": "合併另一個網址的庫，或還原 JSON",
+  "clearLocalItems": "清除本機作品",
+  "clearLocalItemsServerHint": "刪除磁碟庫中的全部作品（資料夾保留）",
+  "clearLocalItemsHiveHint": "刪除瀏覽器內全部作品（資料夾保留）",
+  "clearLocalItemsTitle": "清除本機作品？",
+  "clearLocalItemsServerBody": "將刪除磁碟庫（SQLite）中的全部作品，無法復原。建議先「匯出備份」。",
+  "clearLocalItemsHiveBody": "將刪除這個瀏覽器網址下的全部作品，無法復原。建議先「匯出備份」。",
+  "clearedLocalItems": "已清除本機作品",
+  "dataSources": "資料來源",
+  "dataSourcesValue": "AniList / Bangumi",
+  "version": "版本",
+  "hardReload": "強制重新載入",
+  "hardReloadHint": "清除 Service Worker / 快取後重整（改 UI 後若仍見舊版）",
+  "hardReloadTitle": "強制重新載入？",
+  "hardReloadBody": "會取消註冊 Service Worker、清 Cache Storage，然後重新整理頁面。本機作品資料不會因此刪除。",
+  "hardReloadConfirm": "重新載入",
+  "backupNeverExported": "下載 JSON（作品、資料夾、目標進度）· 尚未匯出{hiveHint}",
+  "@backupNeverExported": {
+    "placeholders": {
+      "hiveHint": { "type": "String" }
+    }
+  },
+  "backupLastExported": "上次 {stamp}{stale}{hiveHint}",
+  "@backupLastExported": {
+    "placeholders": {
+      "stamp": { "type": "String" },
+      "stale": { "type": "String" },
+      "hiveHint": { "type": "String" }
+    }
+  },
+  "backupStaleHint": " · 建議再匯出",
+  "backupHiveHint": " · Hive 瀏覽器庫",
+
+  "collection": "收藏",
+  "add": "新增",
+  "collectionHint": "點資料夾開啟媒體庫；長按可重新命名或刪除。",
+  "newFolder": "新增資料夾",
+  "folderCreated": "已建立「{name}」",
+  "@folderCreated": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "rename": "重新命名",
+  "deleteFolder": "刪除資料夾",
+  "deleteFolderItemsUncategorized": "作品會回到未分類",
+  "deleteFolderTitle": "刪除資料夾？",
+  "deleteFolderBody": "「{name}」會被刪除，裡面的作品會回到未分類。",
+  "@deleteFolderBody": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "uncategorized": "未分類",
+  "noFoldersYet": "還沒有資料夾",
+  "noFoldersHint": "建立資料夾整理作品，或先去搜尋加入。",
+  "addFolder": "新增資料夾",
+
+  "searchAddTitle": "搜尋新增",
+  "batch": "批量",
+  "manual": "手動",
+  "searchCategoryHint": "搜尋 {category}...",
+  "@searchCategoryHint": {
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "convertedToSimp": "已轉簡體搜尋：{query}",
+  "@convertedToSimp": {
+    "placeholders": {
+      "query": { "type": "String" }
+    }
+  },
+  "anilistNoGames": "AniList 不支援遊戲",
+  "anilistNoGamesHint": "請切換 Bangumi，或改用手動建立",
+  "manualCreate": "手動建立",
+  "typeToSearch": "輸入關鍵字搜尋",
+  "typeToSearchHint": "可連續新增，不會自動返回主頁",
+  "noResults": "沒有結果",
+  "noResultsHint": "試試其他關鍵字，或手動建立",
+  "itemAdded": "已新增「{title}」",
+  "@itemAdded": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "itemAlreadyInList": "「{title}」已在清單中",
+  "@itemAlreadyInList": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "gachaCloseBarrier": "關閉抽海報",
+  "gachaRolling": "抽海報中…",
+  "gachaSsrTitle": "SSR！今日命運海報",
+  "gachaGotIt": "抽到了！",
+  "gachaFunOnly": "純娛樂 · 不影響釘選",
+  "gachaRarityLine": "{label} · {flavor} · 純娛樂不改釘選",
+  "@gachaRarityLine": {
+    "placeholders": {
+      "label": { "type": "String" },
+      "flavor": { "type": "String" }
+    }
+  },
+  "gachaAgain": "再抽一次",
+  "gachaOpenItem": "去看看",
+  "gachaSetHomeHero": "設為主頁海報",
+  "setAsHomeHero": "已設「{title}」為主頁海報",
+  "@setAsHomeHero": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "heroUnpinnedDaily": "已改回每日主視覺",
+  "heroPinnedSnack": "已設「{title}」為主頁海報",
+  "@heroPinnedSnack": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "todayProgressShort": "今日 {current}/{target}",
+  "@todayProgressShort": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "target": { "type": "int" }
+    }
+  },
+  "resetTodayTitle": "重設今日進度？",
+  "resetTodayBody": "會把「今日」累計進度歸零。\n月 / 滾動 / 年目標不會自動清掉。",
+  "reset": "重設",
+  "todayProgressReset": "今日進度已歸零",
+  "noGoalsSet": "尚未設定目標",
+  "todayProgress": "今日進度",
+  "completed": "已完成",
+  "resetToday": "重設今日",
+  "todayGoalDone": "今日目標已完成",
+  "remainingUnits": "還差 {count}",
+  "@remainingUnits": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "suggestedNext": "建議接著看",
+
+  "sort": "排序",
+  "sortManual": "手動",
+  "sortDeadline": "限期",
+  "sortUpdated": "最近更新",
+  "sortCreated": "最近新增",
+  "sortTitle": "標題",
+  "sortSiteScore": "站點評分",
+  "sortMyScore": "我的評分",
+  "sortProgress": "進度",
+  "sortAscending": "升序",
+  "sortDescending": "降序",
+  "select": "選擇",
+  "stats": "統計",
+  "sortMenuHeader": "排序 · {mode} · {dir}",
+  "@sortMenuHeader": {
+    "placeholders": {
+      "mode": { "type": "String" },
+      "dir": { "type": "String" }
+    }
+  },
+
+  "pinWatching": "正在追",
+  "pinPriority": "優先追",
+  "pinNone": "無",
+  "statusInProgress": "進行中",
+  "statusPaused": "暫停",
+  "statusDropped": "棄坑",
+  "statusCompleted": "已完成",
+
+  "notifMaster": "提醒總開關",
+  "notifMasterHint": "關閉後不再產生新提醒",
+  "notifDeadline": "期限提醒",
+  "notifDeadlineHint": "依下方自訂「還剩幾天」觸發",
+  "notifOffsetLabel": "提醒日（距到期還剩）",
+  "notifDayZero": "當天",
+  "notifDaysN": "{days} 天",
+  "@notifDaysN": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "notifOverdueAlso": "逾期也提醒",
+  "notifStale": "進度停滯提醒",
+  "notifStaleHint": "超過 {days} 天未更新進度",
+  "@notifStaleHint": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "notifStaleDays": "停滯天數",
+  "notifDailyGoal": "今日目標提醒",
+  "notifDailyGoalHint": "未達標時提醒（一天一則）",
+  "browserNotifications": "瀏覽器通知",
+  "browserAllow": "允許",
+  "browserPermResult": "權限：{status}",
+  "@browserPermResult": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  },
+  "browserNotifHint": "網頁版：提醒會寫入通知中心；允許後可再跳系統氣泡。關閉瀏覽器後無法背景推送。",
+  "runReminderCheck": "立即檢查提醒",
+  "runReminderCheckHint": "依目前作品與目標產生通知",
+  "noNewReminders": "沒有新提醒",
+  "newRemindersCount": "新增了 {count} 則提醒",
+  "@newRemindersCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "browserPermGranted": "已允許系統通知",
+  "browserPermDenied": "已拒絕（仍可用通知中心）",
+  "browserPermDefault": "尚未請求權限",
+  "browserPermUnsupported": "不支援",
+
+  "itemNotFound": "項目不存在",
+  "editItem": "編輯項目",
+  "remindOff": "不提醒",
+  "remindCustom": "自訂 {offsets}",
+  "@remindCustom": {
+    "placeholders": {
+      "offsets": { "type": "String" }
+    }
+  },
+  "remindGlobal": "使用全域提醒日",
+  "pinAction": "釘選",
+  "unpinAction": "不釘選",
+  "link": "連結",
+  "myScore": "我的評分",
+  "myScoreValue": "我的 {score}",
+  "@myScoreValue": {
+    "placeholders": {
+      "score": { "type": "String" }
+    }
+  },
+  "noDeadline": "未設定限期",
+  "sectionSummary": "簡介",
+  "sectionTags": "標籤",
+  "sectionNotes": "備註",
+  "expand": "展開",
+  "collapse": "收起",
+  "notesHint": "進度備忘、連結、感想…",
+  "addedOn": "加入 {date}",
+  "@addedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "completedOn": "完成 {date}",
+  "@completedOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "folder": "資料夾",
+  "deadline": "限期",
+  "details": "詳情",
+  "markComplete": "標記完成",
+  "uncomplete": "取消完成",
+  "setTotalFirst": "先設總量",
+  "lastProgressToday": "上次進度 · 今天",
+  "lastProgressYesterday": "上次進度 · 昨天",
+  "lastProgressDaysAgo": "上次進度 · {days} 天前",
+  "@lastProgressDaysAgo": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "lastProgressOn": "上次進度 · {date}",
+  "@lastProgressOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "editTotal": "改總量",
+  "setTotal": "設總量",
+  "totalUnknown": "總量未知 · 點右側設定",
+  "totalUnknownSlider": "總量未知 · 點右側設定後可用滑桿",
+  "bookmarkAt": "書籤 {units}",
+  "@bookmarkAt": {
+    "placeholders": {
+      "units": { "type": "int" }
+    }
+  },
+  "setBookmark": "設書籤",
+  "titleRequired": "標題不可為空",
+  "title": "標題",
+  "type": "類型",
+  "unitLabel": "單位（集/卷/章…）",
+  "status": "狀態",
+  "pinLevel": "置頂層級",
+  "myScoreWithValue": "我的評分：{value}",
+  "@myScoreWithValue": {
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "myScoreUnrated": "我的評分：未評",
+  "clearScore": "清除評分",
+  "siteScoreReadonly": "站點評分 ★ {score}（唯讀）",
+  "@siteScoreReadonly": {
+    "placeholders": {
+      "score": { "type": "String" }
+    }
+  },
+  "tags": "標籤",
+
+  "manualCreateTitle": "手動建立",
+  "category": "類別",
+  "titleRequiredLabel": "標題 *",
+  "titleHint": "作品名稱",
+  "posterUrlOptional": "海報圖片網址（選填）",
+  "totalUnitsOptional": "總共有幾{unit}（選填）",
+  "@totalUnitsOptional": {
+    "placeholders": {
+      "unit": { "type": "String" }
+    }
+  },
+  "totalUnitsPercentOptional": "總共（百分比，選填）",
+  "example12": "例如：12",
+  "deadlineOptional": "限期（選填）",
+  "pickDate": "選擇日期",
+  "createItem": "建立項目",
+
+  "batchAddTitle": "批量新增",
+  "batchHint": "每行一個標題，最多 30 行\n例如：\n無職轉生\n藥屋少女的呢喃\n…",
+  "previewSearch": "預覽搜尋",
+  "searching": "搜尋中…",
+  "backToEdit": "返回編輯",
+  "adding": "新增中…",
+  "addNItems": "新增 {count} 部",
+  "@addNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "noItemsToAdd": "沒有可新增的項目",
+  "addedNSkippedDupes": "已新增 {count} 部（略過重複）",
+  "@addedNSkippedDupes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorNoResult": "無結果",
+  "errorAlreadyInList": "已在清單",
+  "errorSearchFailed": "搜尋失敗",
+
+  "importCollectionTitle": "匯入收藏列表",
+  "importN": "匯入({count})",
+  "@importN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "importNItems": "匯入 {count} 個項目",
+  "@importNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "classification": "分類",
+  "emptyCollectionGroup": "此分類暫無收藏",
+  "bgmWatching": "在看",
+  "bgmPlan": "想看",
+  "bgmCompleted": "看過",
+  "bgmOnHold": "擱置",
+  "bgmDropped": "拋棄",
+  "alreadyExists": "已存在",
+  "epsCount": "{count} 集",
+  "@epsCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorNoToken": "未取得 Token",
+  "errorLoadFailed": "載入失敗：{error}",
+  "@errorLoadFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorImportFailed": "匯入失敗：{error}",
+  "@errorImportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "importedNItems": "已匯入 {count} 個項目",
+  "@importedNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "notificationsCenter": "通知中心",
+  "clearAll": "清除全部",
+  "filterDailyGoal": "今日目標",
+  "filterOverdue": "已逾期",
+  "filterStale": "進度停滯",
+  "dueToday": "今天到期",
+  "dueTomorrow": "明天到期",
+  "dueInNDays": "還有 {days} 天到期",
+  "@dueInNDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "dailyGoalIncomplete": "今日目標未完成",
+  "overdueLabel": "已逾期",
+  "staleMessage": "進度停滯，該動一動了",
+  "dailyGoalNotMet": "還沒達到今日集數目標",
+  "noNotifications": "目前沒有通知",
+  "checkNow": "立即檢查",
+
+  "skip": "跳過",
+  "next": "下一步",
+  "getStarted": "開始使用",
+  "onboardWelcomeTitle": "歡迎使用 ACG To-Do",
+  "onboardWelcomeBody": "管理你的 Anime、Manga、Light Novel、Game 進度",
+  "onboardProgressTitle": "進度追蹤",
+  "onboardProgressBody": "記錄目前看到第幾集、讀到第幾章、玩到多少百分比",
+  "onboardDeadlineTitle": "不要錯過期限",
+  "onboardDeadlineBody": "設定目標完成日，快到期時推播通知提醒你",
+
+  "all": "全部",
+  "goalProgress": "目標進度",
+  "goalProgressHint": "只清目標累計（今日/滾動/月/年），不會改作品集數。",
+  "resetAllGoalsTitle": "重設全部目標進度？",
+  "resetAllGoalsBody": "會清空所有日期的目標累計。作品進度不受影響。",
+  "resetAll": "全部重設",
+  "categoryDistribution": "類別分佈",
+  "last14Days": "近 14 日進度",
+  "statsEmpty": "新增項目後即可查看統計",
+  "goalsNotEnabled": "尚未啟用目標",
+  "resetPeriodTitle": "重設{label}進度？",
+  "@resetPeriodTitle": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "resetPeriodBody": "只會清掉「{label}」相關的目標累計，作品集數不會變。",
+  "@resetPeriodBody": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "done": "完成",
+  "resetPeriodTooltip": "重設{label}",
+  "@resetPeriodTooltip": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "goalsResetDone": "目標進度已重設",
+
+  "importBackupTitle": "匯入備份",
+  "importBackupDesc": "用於合併另一個瀏覽器網址（port）的庫，或還原 JSON 備份。",
+  "pickJsonFile": "選擇 JSON 檔",
+  "parsePasted": "解析貼上內容",
+  "pasteJsonHint": "或在此貼上備份 JSON…",
+  "mode": "模式",
+  "merge": "合併",
+  "replace": "取代",
+  "mergeProgressKeepGoals": "一併合併每日進度（目標設定保留本機）",
+  "restoreGoalsAndProgress": "一併還原目標與進度設定",
+  "previewWriteN": "將寫入 {count} 部作品",
+  "@previewWriteN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "previewMergeDetail": "新增 {added} · 合併更新 {merged} · 未變 {unchanged} · 新資料夾 {folders}",
+  "@previewMergeDetail": {
+    "placeholders": {
+      "added": { "type": "int" },
+      "merged": { "type": "int" },
+      "unchanged": { "type": "int" },
+      "folders": { "type": "int" }
+    }
+  },
+  "confirmImport": "確認匯入",
+  "replaceLocalTitle": "取代本機資料？",
+  "replaceLocalBody": "將清除本機全部作品後寫入備份，無法復原。確定繼續？",
+  "confirmReplace": "確定取代",
+  "restoredN": "已還原：{count} 部作品",
+  "@restoredN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "mergedN": "已合併：新增 {added}、更新 {merged}",
+  "@mergedN": {
+    "placeholders": {
+      "added": { "type": "int" },
+      "merged": { "type": "int" }
+    }
+  },
+  "errorReadBackup": "無法讀取備份：{error}",
+  "@errorReadBackup": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorPickFile": "選檔失敗：{error}",
+  "@errorPickFile": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorPasteEmpty": "請先貼上 JSON 內容",
+  "errorImportGeneric": "匯入失敗：{error}",
+  "@errorImportGeneric": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "downloadedName": "已下載 {name}",
+  "@downloadedName": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "downloadFailedCopied": "無法下載檔案，已複製完整 JSON 到剪貼簿",
+
+  "migrateTitle": "上傳瀏覽器資料到磁碟庫",
+  "migrateDesc": "把 IndexedDB（Hive）裡的作品合併進 library.db。",
+  "migrateCounts": "瀏覽器：作品 {hiveItems} · 資料夾 {hiveFolders}\n磁碟庫：作品 {diskItems} · 資料夾 {diskFolders}",
+  "@migrateCounts": {
+    "placeholders": {
+      "hiveItems": { "type": "String" },
+      "hiveFolders": { "type": "String" },
+      "diskItems": { "type": "int" },
+      "diskFolders": { "type": "int" }
+    }
+  },
+  "mergeDailyProgress": "一併合併每日進度",
+  "overwriteGoalsUi": "覆寫目標 / 外觀設定（用瀏覽器那份）",
+  "confirmMigrate": "確認遷移",
+  "replaceDiskTitle": "取代磁碟庫？",
+  "replaceDiskBody": "將以瀏覽器資料覆寫磁碟庫作品，無法復原。建議先匯出備份。",
+  "migratedReplaceN": "已取代磁碟庫：{count} 部作品",
+  "@migratedReplaceN": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorHiveEmpty": "瀏覽器（Hive）沒有可遷移的作品或資料夾",
+  "errorReadHive": "無法讀取瀏覽器資料：{error}",
+  "@errorReadHive": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "errorMigrateFailed": "遷移失敗：{error}",
+  "@errorMigrateFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "previewMigrateWrite": "將寫入 {count} 部作品",
+  "@previewMigrateWrite": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "previewMigrateMerge": "新增 {added} · 合併更新 {merged} · 新資料夾 {folders}",
+  "@previewMigrateMerge": {
+    "placeholders": {
+      "added": { "type": "int" },
+      "merged": { "type": "int" },
+      "folders": { "type": "int" }
+    }
+  },
+
+  "unitEp": "集",
+  "unitCh": "章",
+  "unitVol": "卷",
+  "countdownOverdue": "已逾期",
+  "countdownToday": "今天",
+  "countdownTomorrow": "明天",
+  "countdownInDays": "還有 {days} 天",
+  "@countdownInDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "gachaFlavorN": "普通",
+  "gachaFlavorR": "稀有",
+  "gachaFlavorSr": "超稀有",
+  "gachaFlavorSsr": "傳說",
+
+  "batchDeleteTitle": "批量刪除",
+  "batchDeleteBody": "確定刪除 {count} 個項目？無法復原。",
+  "@batchDeleteBody": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "deletedNItems": "已刪除 {count} 項",
+  "@deletedNItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "deleteItemTitle": "刪除項目",
+  "deleteItemBody": "確定刪除「{title}」？無法復原。",
+  "@deleteItemBody": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "deleted": "已刪除",
+  "shelfOrderUpdated": "已更新書架順序（手動排序）",
+  "pinnedToWatching": "已釘選到正在追",
+  "pinnedToPriority": "已釘選到優先追",
+  "unpinned": "已取消置頂",
+  "movedToFolder": "已移至「{name}」",
+  "@movedToFolder": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "openDetail": "打開詳情",
+  "setHomeHeroMenu": "設為主頁海報",
+  "setHomeHeroMenuHint": "不改釘選分層 · 只換主頁大海報",
+  "moveToFolder": "移到資料夾",
+  "pinToWatching": "釘選到正在追",
+  "pinToPriority": "釘選到優先追",
+  "checkedPinWatching": "✓ 正在追",
+  "checkedPinPriority": "✓ 優先追",
+  "removePin": "取消置頂",
+  "editRemark": "編輯備註",
+  "deadlineAndReminders": "限期與提醒",
+  "allTags": "全部標籤",
+  "noTags": "無標籤",
+  "newFolderShort": "新建",
+
+  "moveToTier": "移到{tier}",
+  "@moveToTier": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "movedToTier": "已移到{tier}",
+  "@movedToTier": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "pinListCount": "{count} 本 · 長按拖曳排序",
+  "@pinListCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "pinListEmpty": "尚無作品",
+  "pinListEmptyTitle": "還沒有{tier}的作品",
+  "@pinListEmptyTitle": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "pinListEmptyHint": "在作品選單用 ⋮ 釘選到{tier}",
+  "@pinListEmptyHint": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "backHome": "回主頁",
+  "deleteWorkTitle": "刪除作品",
+  "deleteWorkBody": "確定刪除「{title}」？",
+  "@deleteWorkBody": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "deadlineRemindTitle": "限期與提醒",
+  "pick": "選擇",
+  "change": "變更",
+  "clearDeadline": "清除限期",
+  "remindDaysLeft": "提醒（距到期還剩幾天）",
+  "useGlobalRemind": "使用全域設定（{days} 天）",
+  "@useGlobalRemind": {
+    "placeholders": {
+      "days": { "type": "String" }
+    }
+  },
+  "customRemindDays": "自訂提醒日",
+  "noRemindThisItem": "此作品不提醒",
+
+  "setTotalUnitsTitle": "設定總{unit}數",
+  "@setTotalUnitsTitle": {
+    "placeholders": {
+      "unit": { "type": "String" }
+    }
+  },
+  "totalHintEmptyUnknown": "例如 12（留空=未知）",
+
+  "createAndMove": "新建並移入",
+  "folderNameHint": "例如：冬番、通勤漫畫",
+
+  "continueRecent": "依最近進度排序",
+  "continueWithPins": "最近進度 · 含釘選",
+  "dragToReorderRight": "右側拖排序",
+  "suggest": "建議",
+
+  "myScoreShort": "我 {score}",
+  "@myScoreShort": {
+    "placeholders": {
+      "score": { "type": "String" }
+    }
+  },
+  "staleBadge": "久未動",
+  "onShelf": "在架上",
+  "unrated": "未評分",
+  "addTagHint": "新增標籤後按 Enter",
+
+  "reloadingDisk": "已偵測到磁碟庫，正在重新載入…",
+  "healthFailLocal": "仍連不上 /api/health — 請確認 proxy 已在 8080 執行",
+  "healthFailCloud": "此站點未提供磁碟庫 API（雲端靜態部署為瀏覽器儲存）",
+  "localDiskTitle": "本機磁碟庫",
+  "cloudBrowserTitle": "雲端瀏覽器儲存",
+  "localDiskHelp": "正式本機用法：\n1. flutter build web\n2. python proxy_server.py\n3. 只用 http://127.0.0.1:8080 開啟\n\n若用 flutter run 隨機埠，會退回瀏覽器 Hive，清快取可能丟失作品。",
+  "cloudBrowserHelp": "此網址為靜態部署（如 Cloudflare Pages）。\n\n作品資料存在**這個瀏覽器**（Hive / IndexedDB），不是雲端共用資料庫。\n\n海報圖經同源 /proxy（Pages Function 或本機 proxy）載入。",
+  "goBackupSettings": "去設定備份",
+  "gotIt": "知道了",
+  "sandboxPortHint": "沙盒 :8090（todo_copy2）· 正式庫是 :8080 — 互動改動只在這邊",
+  "notConnectedDisk": "未連上本機磁碟庫。請執行 python proxy_server.py，並用 http://127.0.0.1:8080 開啟，作品與目標才不會因清快取消失。",
+  "browserDataRisk": "資料存在此瀏覽器（非雲端共用庫）。清站或換裝置可能丟失作品 — 請定期「設定 → 匯出備份」。",
+  "retryConnect": "重試連線",
+  "help": "說明",
+
+  "backendServerTitle": "磁碟庫 (SQLite)",
+  "backendHiveTitle": "瀏覽器 (Hive)",
+  "backendHiveDetail": "清站資料會丟失作品與目標",
+  "bootstrapFailed": "啟動失敗\n\n若剛升級過 App，可嘗試：\n1. 無痕模式開啟，或\n2. 清除本站資料後重新整理\n   (F12 → Application → Clear site data)\n\n錯誤：\n{error}\n\n{stack}",
+  "@bootstrapFailed": {
+    "placeholders": {
+      "error": { "type": "String" },
+      "stack": { "type": "String" }
+    }
+  },
+  "bangumiVerifyFailed": "驗證失敗：請檢查 Token 是否正確",
+  "bangumiVerifyFailedDetail": "驗證失敗：{error}",
+  "@bangumiVerifyFailedDetail": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "bangumiImportFailed": "匯入失敗：{error}",
+  "@bangumiImportFailed": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "systemFolderLocked": "「已完成」為系統資料夾，不可改名或刪除",
+  "goalPeriodDay": "今日",
+  "goalPeriodRolling": "近{days}日",
+  "@goalPeriodRolling": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "goalPeriodMonth": "本月",
+  "goalPeriodYear": "今年",
+
+  "themePackPaper": "紙",
+  "themePackNight": "夜",
+  "themePackInk": "墨",
+  "themePackSakura": "櫻",
+  "themePackMori": "森",
+  "themePackDune": "砂"
+}

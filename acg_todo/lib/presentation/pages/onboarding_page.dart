@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:acg_todo/core/theme/app_colors.dart';
 import 'package:acg_todo/core/theme/app_scaffold.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 
 class OnboardingPage extends ConsumerStatefulWidget {
@@ -42,6 +43,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppScaffold(
       body: SafeArea(
         child: Column(
@@ -54,7 +56,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 child: TextButton(
                   onPressed: _finish,
                   child: Text(
-                    '跳過',
+                    l10n.skip,
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                 ),
@@ -70,20 +72,20 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                   _OnboardingStep(
                     icon: Icons.movie_filter_outlined,
                     color: AppColors.anime,
-                    title: '歡迎使用 ACG To-Do',
-                    description: '管理你的 Anime、Manga、Light Novel、Game 進度',
+                    title: l10n.onboardWelcomeTitle,
+                    description: l10n.onboardWelcomeBody,
                   ),
                   _OnboardingStep(
                     icon: Icons.category_outlined,
                     color: AppColors.manga,
-                    title: '進度追蹤',
-                    description: '記錄目前看到第幾集、讀到第幾章、玩到多少人百分比',
+                    title: l10n.onboardProgressTitle,
+                    description: l10n.onboardProgressBody,
                   ),
                   _OnboardingStep(
                     icon: Icons.notifications_active_outlined,
                     color: AppColors.lightNovel,
-                    title: '不要錯過期限',
-                    description: '設定目標完成日，快到期時推播通知提醒你',
+                    title: l10n.onboardDeadlineTitle,
+                    description: l10n.onboardDeadlineBody,
                   ),
                 ],
               ),
@@ -127,7 +129,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                     ),
                   ),
                   child: Text(
-                    _currentPage < 2 ? '下一步' : '開始使用',
+                    _currentPage < 2 ? l10n.next : l10n.getStarted,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

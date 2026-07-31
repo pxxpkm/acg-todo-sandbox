@@ -8,6 +8,7 @@ import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/core/theme/app_typography.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/utils/increment_with_juice.dart';
@@ -15,12 +16,13 @@ import 'package:acg_todo/presentation/widgets/continue_strip.dart';
 import 'package:acg_todo/presentation/widgets/home_hero_stage.dart';
 import 'package:acg_todo/presentation/widgets/storage_mode_banner.dart';
 
-/// Gallery homepage: immersive poster (goal pill) → 接下來 strip.
+/// Gallery homepage: immersive poster (goal pill) → Up next strip.
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     ref.watch(dailyGoalTickProvider);
     final items = ref.watch(itemsNotifierProvider);
     final nextUp = _nextUpPool(items);
@@ -44,14 +46,14 @@ class DashboardPage extends ConsumerWidget {
                         onOpenItem: (item) => context.push('/item/${item.id}'),
                         onIncrement: (item) => _onIncrement(context, ref, item),
                       ),
-                      // 2. Single "接下來" stream (continue + pins)
+                      // 2. Single "Up next" stream (continue + pins)
                       if (nextUp.isNotEmpty) ...[
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 12, 12, 6),
                           child: Row(
                             children: [
                               Text(
-                                '接下來',
+                                l10n.upNext,
                                 style: AppTypography.title.copyWith(
                                   fontSize: 17,
                                   color: AppColors.inkPrimary,
@@ -64,7 +66,7 @@ class DashboardPage extends ConsumerWidget {
                                   foregroundColor: AppColors.inkSecondary,
                                   visualDensity: VisualDensity.compact,
                                 ),
-                                child: const Text('媒體庫'),
+                                child: Text(l10n.library),
                               ),
                             ],
                           ),
@@ -85,7 +87,9 @@ class DashboardPage extends ConsumerWidget {
                                       size: 16,
                                     ),
                                     label: Text(
-                                      '正在追 ${_countTier(items, PinTier.watching)}',
+                                      l10n.watchingCount(
+                                        _countTier(items, PinTier.watching),
+                                      ),
                                     ),
                                     onPressed: () =>
                                         context.push('/pin/watching'),
@@ -100,7 +104,9 @@ class DashboardPage extends ConsumerWidget {
                                       color: AppColors.lightNovel,
                                     ),
                                     label: Text(
-                                      '優先 ${_countTier(items, PinTier.priority)}',
+                                      l10n.priorityCount(
+                                        _countTier(items, PinTier.priority),
+                                      ),
                                     ),
                                     onPressed: () =>
                                         context.push('/pin/priority'),
@@ -118,7 +124,7 @@ class DashboardPage extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                           child: Text(
-                            '沒有進行中的作品 · 去媒體庫逛逛',
+                            l10n.noInProgress,
                             style: AppTypography.caption,
                             textAlign: TextAlign.center,
                           ),
@@ -126,7 +132,7 @@ class DashboardPage extends ConsumerWidget {
                         Center(
                           child: TextButton(
                             onPressed: () => context.go('/library'),
-                            child: const Text('打開媒體庫'),
+                            child: Text(l10n.openLibrary),
                           ),
                         ),
                       ],
@@ -148,7 +154,7 @@ class DashboardPage extends ConsumerWidget {
         onPressed: () => context.push('/search'),
         backgroundColor: AppColors.accent,
         foregroundColor: Colors.white,
-        tooltip: '加入作品',
+        tooltip: l10n.addToShelf,
         child: const Icon(Icons.add),
       ),
     );

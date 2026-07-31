@@ -7,6 +7,7 @@ import 'package:acg_todo/core/theme/app_scaffold.dart';
 import 'package:acg_todo/data/repositories/bangumi/bangumi_collection.dart';
 import 'package:acg_todo/data/repositories/bangumi/mappers.dart';
 import 'package:acg_todo/domain/entities/item_category.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/providers/items_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
@@ -39,7 +40,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
       if (token == null) {
         setState(() {
           _loading = false;
-          _error = '未取得 Token';
+          _error = AppLocalizations.of(context).errorNoToken;
         });
         return;
       }
@@ -61,7 +62,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
     } catch (e) {
       setState(() {
         _loading = false;
-        _error = '載入失敗：$e';
+        _error = AppLocalizations.of(context).errorLoadFailed('$e');
       });
     }
   }
@@ -86,16 +87,19 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
       await ref.read(itemsNotifierProvider.notifier).addItems(newItems);
 
       if (mounted) {
+        final l10n = AppLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('已匯入 ${newItems.length} 個項目'),
+            content: Text(l10n.importedNItems(newItems.length)),
             backgroundColor: AppColors.success,
           ),
         );
         context.pop();
       }
     } catch (e) {
-      setState(() => _error = '匯入失敗：$e');
+      setState(() {
+        _error = AppLocalizations.of(context).errorImportFailed('$e');
+      });
     } finally {
       setState(() => _importing = false);
     }
@@ -109,6 +113,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final grouped = <int, List<BangumiCollection>>{};
     for (final c in _collections) {
       grouped.putIfAbsent(c.status, () => []).add(c);
@@ -126,10 +131,10 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      '匯入收藏列表',
-                      style: TextStyle(
+                      l10n.importCollectionTitle,
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -138,7 +143,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                   if (_selected.isNotEmpty)
                     TextButton(
                       onPressed: _importing ? null : _importSelected,
-                      child: Text('匯入(${_selected.length})'),
+                      child: Text(l10n.importN(_selected.length)),
                     ),
                 ],
               ),
@@ -151,7 +156,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                 initialValue: _category,
                 dropdownColor: AppColors.paperElevated,
                 decoration: InputDecoration(
-                  labelText: '分類',
+                  labelText: l10n.classification,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -188,18 +193,43 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                   : _collections.isEmpty
                   ? Center(
                       child: Text(
-                        '此分類暫無收藏',
+                        l10n.emptyCollectionGroup,
                         style: TextStyle(color: AppColors.inkMuted),
                       ),
                     )
                   : ListView(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       children: [
-                        ..._buildGroup(grouped, 2, '在看', AppColors.anime),
-                        ..._buildGroup(grouped, 1, '想看', AppColors.lightNovel),
-                        ..._buildGroup(grouped, 3, '看過', AppColors.success),
-                        ..._buildGroup(grouped, 4, '擱置', AppColors.warning),
-                        ..._buildGroup(grouped, 5, '拋棄', AppColors.danger),
+                        ..._buildGroup(
+                          grouped,
+                          2,
+                          l10n.bgmWatching,
+                          AppColors.anime,
+                        ),
+                        ..._buildGroup(
+                          grouped,
+                          1,
+                          l10n.bgmPlan,
+                          AppColors.lightNovel,
+                        ),
+                        ..._buildGroup(
+                          grouped,
+                          3,
+                          l10n.bgmCompleted,
+                          AppColors.success,
+                        ),
+                        ..._buildGroup(
+                          grouped,
+                          4,
+                          l10n.bgmOnHold,
+                          AppColors.warning,
+                        ),
+                        ..._buildGroup(
+                          grouped,
+                          5,
+                          l10n.bgmDropped,
+                          AppColors.danger,
+                        ),
                         const SizedBox(height: 80),
                       ],
                     ),
@@ -233,7 +263,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
                           ),
                         )
                       : Text(
-                          '匯入 ${_selected.length} 個項目',
+                          l10n.importNItems(_selected.length),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -285,6 +315,7 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
   }
 
   Widget _collectionTile(BangumiCollection c) {
+    final l10n = AppLocalizations.of(context);
     final isSelected = _selected.contains(c.subjectId);
     final alreadyExists = ref
         .read(itemsNotifierProvider)
@@ -320,7 +351,9 @@ class _ImportCollectionPageState extends ConsumerState<ImportCollectionPage> {
           ),
         ),
         subtitle: Text(
-          alreadyExists ? '已存在' : (c.eps != null ? '${c.eps} 集' : ''),
+          alreadyExists
+              ? l10n.alreadyExists
+              : (c.eps != null ? l10n.epsCount(c.eps!) : ''),
           style: TextStyle(fontSize: 11, color: AppColors.textMuted),
         ),
         secondary: c.posterUrl != null

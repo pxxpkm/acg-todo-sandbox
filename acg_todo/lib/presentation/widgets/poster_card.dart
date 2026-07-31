@@ -8,6 +8,7 @@ import 'package:acg_todo/core/utils/item_display.dart';
 import 'package:acg_todo/core/utils/score_utils.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
+import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/continue_item_badges.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
@@ -257,7 +258,9 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                     margin: const EdgeInsets.only(bottom: 4),
                     background: AppColors.lightNovel.withValues(alpha: 0.92),
                     child: Text(
-                      '我 ${formatUserScore(item.userScore!)}',
+                      AppLocalizations.of(context).myScoreShort(
+                        formatUserScore(item.userScore!),
+                      ),
                       style: AppTypography.micro.copyWith(color: Colors.white),
                     ),
                   ),
@@ -422,7 +425,7 @@ class _PosterCardState extends ConsumerState<PosterCard> {
             child: _PaperPill(
               background: AppColors.warning.withValues(alpha: 0.92),
               child: Text(
-                '久未動',
+                AppLocalizations.of(context).staleBadge,
                 style: AppTypography.micro.copyWith(
                   color: Colors.white,
                   fontSize: 9,
@@ -524,7 +527,9 @@ class _PosterCardState extends ConsumerState<PosterCard> {
                             alpha: 0.92,
                           ),
                           child: Text(
-                            '我 ${formatUserScore(item.userScore!)}',
+                            AppLocalizations.of(context).myScoreShort(
+                              formatUserScore(item.userScore!),
+                            ),
                             style: AppTypography.micro.copyWith(
                               color: Colors.white,
                             ),
