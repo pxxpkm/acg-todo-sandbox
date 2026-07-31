@@ -7,11 +7,22 @@ Search Bangumi & AniList, track progress and deadlines, pins & folders, multi-th
 
 | | |
 |--|--|
+| **Live site** | **[https://acgtodo.com](https://acgtodo.com)** · [www](https://www.acgtodo.com) · [pages.dev](https://acg-todo.pages.dev) |
 | **Version** | v1.1.0+2 (see `acg_todo/pubspec.yaml`, `CHANGELOG.md`) |
 | **GitHub** | [pxxpkm/acg-todo-sandbox](https://github.com/pxxpkm/acg-todo-sandbox) |
 | **Role** | **Lab / experimental** — UI experiments welcome; **not** the sole production source of truth |
 
 > If a formal product lives in another repo (e.g. `aime-to-do-List`), it is **independent** of this sandbox. This repository **does not** ship your personal `library.db` (library data stays on your machine only).
+
+### Live demo (Cloudflare Pages)
+
+Open **[acgtodo.com](https://acgtodo.com)** for the hosted Flutter Web build (i18n: system / 繁中 / English).
+
+| Note | Detail |
+|------|--------|
+| Storage on the public site | **Browser Hive / IndexedDB** (no shared cloud library) |
+| Disk SQLite library | Run locally with `proxy_server.py` — see [Clone & run](#clone--run) |
+| Deploy notes | `acg_todo/docs/deploy-cloudflare.md` |
 
 ---
 
@@ -272,7 +283,7 @@ For an on-disk **SQLite** library, always use **build web + proxy_server** on th
 | Mode | When | Where data lives |
 |------|------|------------------|
 | **Server (SQLite)** | Same-origin `/api/health` OK (proxy running) | `acg_todo/data/library.db` (**not in git**) |
-| **Hive** | Probe fails (no proxy / wrong port) | Browser IndexedDB; clearing site data wipes it |
+| **Hive** | Probe fails (no proxy / wrong port), or **public site** ([acgtodo.com](https://acgtodo.com)) | Browser IndexedDB; clearing site data wipes it |
 
 - Repo only has `data/.gitkeep` — **after clone the DB is empty**; add titles via search or import a backup JSON.  
 - New machine = new clone; use in-app **export backup** to move your library.

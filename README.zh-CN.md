@@ -7,11 +7,22 @@
 
 | | |
 |--|--|
+| **線上網站** | **[https://acgtodo.com](https://acgtodo.com)** · [www](https://www.acgtodo.com) · [pages.dev](https://acg-todo.pages.dev) |
 | **版本** | v1.1.0+2（見 `acg_todo/pubspec.yaml`、`CHANGELOG.md`） |
 | **GitHub** | [pxxpkm/acg-todo-sandbox](https://github.com/pxxpkm/acg-todo-sandbox) |
 | **定位** | **Lab / 實驗版** — 可大膽試 UI；**不是**正式產品線的唯一真相源 |
 
 > 正式產品若另有 repo（例如 `aime-to-do-List`），與本沙盒 **獨立**。本倉庫 **不包含** 你的個人 `library.db`（作品庫只存在本機）。
+
+### 線上體驗（Cloudflare Pages）
+
+直接開啟 **[acgtodo.com](https://acgtodo.com)** 使用已部署的 Flutter Web（介面：跟隨系統 / 繁中 / English）。
+
+| 說明 | 細節 |
+|------|------|
+| 公開站儲存 | **瀏覽器 Hive / IndexedDB**（不是多人共用雲端庫） |
+| 本機磁碟庫 SQLite | 用 `proxy_server.py` 本機跑 — 見 [一鍵開始](#一鍵開始git-clone) |
+| 部署說明 | `acg_todo/docs/deploy-cloudflare.md` |
 
 ---
 
