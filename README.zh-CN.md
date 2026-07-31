@@ -285,7 +285,7 @@ flutter run -d chrome   # 隨機埠 → 常落到 Hive，清站可能掉資料
 | 模式 | 何時 | 資料在哪 |
 |------|------|----------|
 | **Server（SQLite）** | 同源 `/api/health` 成功（proxy 開著） | `acg_todo/data/library.db`（**不進 git**） |
-| **Hive** | probe 失敗（無 proxy / 錯埠） | 瀏覽器 IndexedDB；清網站資料會沒 |
+| **Hive** | probe 失敗（無 proxy / 錯埠），或 **公開站**（[acgtodo.com](https://acgtodo.com)） | 瀏覽器 IndexedDB；清網站資料會沒 |
 
 - 倉庫內只有 `data/.gitkeep`，**clone 後庫是空的**，要自己搜尋加入或匯入備份 JSON。  
 - 換電腦 = 另一次 clone；請用 App 內 **匯出備份** 搬作品。
