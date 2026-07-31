@@ -22,6 +22,7 @@
   <meta name="description" content="ACG To-Do — track anime, manga, light novels, and games. Bangumi &amp; AniList search, progress, deadlines, bookshelf UI. 繁中 / English.">
   <meta name="robots" content="index, follow">
   <meta name="googlebot" content="index, follow">
+  <meta name="google-site-verification" content="yf6VcJcBv4lw8Z_l6VDM29SUSL1PLYFY7P9gSTMmUHo">
   <link rel="canonical" href="https://acgtodo.com/">
 
   <!-- Open Graph -->
@@ -52,8 +53,35 @@
 
   <title>ACG To-Do — Anime / Manga / LN / Game tracker</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Structured data for search engines (SPA shell) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ACG To-Do",
+    "url": "https://acgtodo.com/",
+    "applicationCategory": "LifestyleApplication",
+    "operatingSystem": "Web",
+    "inLanguage": ["zh-Hant", "en"],
+    "description": "Track anime, manga, light novels, and games. Bangumi and AniList search, progress, deadlines, bookshelf UI.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
 </head>
 <body>
+  <!-- Crawlable fallback text (Flutter SPA paints over this) -->
+  <noscript>
+    <main>
+      <h1>ACG To-Do</h1>
+      <p>Backlog tracker for anime, manga, light novels, and games. Search Bangumi and AniList, track progress and deadlines. 繁中 / English.</p>
+      <p><a href="https://acgtodo.com/">Open ACG To-Do</a></p>
+    </main>
+  </noscript>
   <!-- HTML renderer: better CORS path for network images on Web -->
   <script>
     window.flutterWebRenderer = "html";
