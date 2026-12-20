@@ -9,7 +9,6 @@ import 'package:acg_todo/domain/entities/item_category.dart';
 import 'package:acg_todo/domain/entities/pin_tier.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import 'daily_goal_provider.dart';
 import 'repository_providers.dart';
 
 part 'items_provider.g.dart';
@@ -27,7 +26,6 @@ class ItemsNotifier extends _$ItemsNotifier {
   /// Full rebuild — reorders, multi-item pin reindex, bulk import.
   void _refreshFull() {
     state = _repo.getAll();
-    ref.invalidate(multiGoalProvider);
   }
 
   /// Upsert / remove a single id from [state] without scanning the whole DB list
@@ -46,14 +44,12 @@ class ItemsNotifier extends _$ItemsNotifier {
         state = next;
       }
     }
-    ref.invalidate(multiGoalProvider);
   }
 
   void _removeIds(Iterable<String> ids) {
     final set = ids.toSet();
     if (set.isEmpty) return;
     state = [for (final e in state) if (!set.contains(e.id)) e];
-    ref.invalidate(multiGoalProvider);
   }
 
   Item _prepareForStore(Item item) {

@@ -35,13 +35,13 @@ class BookSpine extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = _spinePalette(item);
     final title = displayTitle(item.title, simpToTrad: simpToTrad);
-    final maxChars = width >= 34 ? 12 : (width >= 26 ? 10 : 8);
-    final label =
-        title.length > maxChars ? '${title.substring(0, maxChars)}…' : title;
-    final fontSize = width >= 36
-        ? 12.5
-        : (width >= 28 ? 11.0 : (width >= 22 ? 10.0 : 9.0));
-
+    final fontSize = (width * .47).clamp(11.0, 17.0);
+    final count = (height * .64 / (fontSize * 1.05)).floor();
+    final glyphs = title.characters.where((v) => v.trim().isNotEmpty).toList();
+    final label = [
+      ...glyphs.take(glyphs.length > count ? count - 1 : count),
+      if (glyphs.length > count) '…',
+    ].join('\n');
     return SizedBox(
       width: width + hitPad * 2,
       height: height,
@@ -89,9 +89,7 @@ class BookSpine extends StatelessWidget {
                           stops: const [0.0, 0.12, 0.45, 0.78, 1.0],
                         ),
                         border: Border.all(
-                          color: highlighted
-                              ? AppColors.accent
-                              : palette.edge,
+                          color: highlighted ? AppColors.accent : palette.edge,
                           width: highlighted ? 1.8 : 0.7,
                         ),
                         boxShadow: [
@@ -161,9 +159,9 @@ class BookSpine extends StatelessWidget {
                                     begin: Alignment.centerLeft,
                                     end: Alignment.centerRight,
                                     colors: [
-                                      const Color(0xFFF5E6C8).withValues(
-                                        alpha: 0.15,
-                                      ),
+                                      const Color(
+                                        0xFFF5E6C8,
+                                      ).withValues(alpha: 0.15),
                                       const Color(0xFFF7ECD4),
                                       const Color(0xFFE8D5B0),
                                       const Color(0xFFD4C09A),
@@ -173,8 +171,9 @@ class BookSpine extends StatelessWidget {
                                 ),
                                 child: CustomPaint(
                                   painter: _PageLinesPainter(
-                                    color: const Color(0xFFC4A878)
-                                        .withValues(alpha: 0.45),
+                                    color: const Color(
+                                      0xFFC4A878,
+                                    ).withValues(alpha: 0.45),
                                   ),
                                 ),
                               ),
@@ -218,49 +217,20 @@ class BookSpine extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            // Vertical foil title
-                            Center(
-                              child: Padding(
-                                padding: EdgeInsets.only(
-                                  right: width * 0.08,
-                                  top: height * 0.08,
-                                  bottom: height * 0.1,
-                                ),
-                                child: RotatedBox(
-                                  quarterTurns: 1,
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth: height * 0.72,
-                                    ),
-                                    child: Text(
-                                      label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: palette.foil,
-                                        fontSize: fontSize,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: 1.1,
-                                        height: 1.05,
-                                        shadows: [
-                                          Shadow(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.55,
-                                            ),
-                                            blurRadius: 2,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                          Shadow(
-                                            color: palette.foil.withValues(
-                                              alpha: 0.25,
-                                            ),
-                                            blurRadius: 4,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
+                            Positioned(
+                              top: height * .19,
+                              left: 2,
+                              right: width * .14,
+                              bottom: height * .16,
+                              child: Text(
+                                label,
+                                textAlign: TextAlign.center,
+                                textScaler: TextScaler.noScaling,
+                                style: TextStyle(
+                                  fontSize: fontSize,
+                                  color: palette.foil,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
@@ -355,29 +325,15 @@ _SpinePalette _spinePalette(Item item) {
   final h = item.id.hashCode;
   // Cloth dye family 0..5
   final family = h.abs() % 6;
-  final base = Color.lerp(
-    _clothFamily(family),
-    cat,
-    0.28,
-  )!;
+  final base = Color.lerp(_clothFamily(family), cat, 0.10)!;
   final deep = Color.lerp(base, const Color(0xFF1A120C), 0.55)!;
   final mid = Color.lerp(base, const Color(0xFF2C2118), 0.15)!;
   final lift = Color.lerp(base, Colors.white, 0.12)!;
-  final foilWarm = Color.lerp(
-    const Color(0xFFE8C872),
-    cat,
-    0.12,
-  )!;
+  final foilWarm = Color.lerp(const Color(0xFFE8C872), cat, 0.12)!;
   final foil = Color.lerp(foilWarm, Colors.white, 0.15)!;
 
   return _SpinePalette(
-    cloth: [
-      deep,
-      mid,
-      lift,
-      mid,
-      Color.lerp(deep, Colors.black, 0.15)!,
-    ],
+    cloth: [deep, mid, lift, mid, Color.lerp(deep, Colors.black, 0.15)!],
     foil: foil,
     headband: Color.lerp(lift, foil, 0.25)!,
     edge: Colors.black.withValues(alpha: 0.4),
@@ -388,12 +344,12 @@ _SpinePalette _spinePalette(Item item) {
 Color _clothFamily(int i) {
   // Warm library cloth / board dyes (not neon category)
   const dyes = [
-    Color(0xFF5C3D2E), // cocoa
+    Color(0xFF995442), // cocoa
     Color(0xFF3E4A5C), // slate blue
-    Color(0xFF4A3F55), // muted plum
+    Color(0xFF704558), // muted plum
     Color(0xFF3D5245), // forest
-    Color(0xFF6B3A3A), // wine
-    Color(0xFF4A4538), // olive brown
+    Color(0xFF9C6D43), // wine
+    Color(0xFF246765), // olive brown
   ];
   return dyes[i % dyes.length];
 }

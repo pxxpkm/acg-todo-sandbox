@@ -37,16 +37,34 @@ void main() {
     });
   });
 
-  group('shelfSpinesPerRow', () {
-    test('fits many more than face mode; desktop spines are taller/wider', () {
-      final spines = shelfSpinesPerRow(1200, 'comfortable');
-      final faces = shelfBooksPerRow(1200, 'comfortable');
-      expect(spines, greaterThan(faces));
-      expect(spines, greaterThanOrEqualTo(4));
-      final h = shelfSpineHeight('large', contentWidth: 1400);
-      expect(h, greaterThanOrEqualTo(200));
-      final w = shelfSpineWidth('large', contentWidth: 1400);
-      expect(w, greaterThanOrEqualTo(28));
+  group('SpineLayout', () {
+    test('uses the full width and reserves space for the cat', () {
+      for (final width in [320.0, 390.0, 1200.0, 1920.0, 2560.0, 3440.0]) {
+        for (final mode in ['auto', 'large', 'comfortable', 'compact']) {
+          final layout = SpineLayout(width, mode, 76);
+          final pitch = layout.width + layout.gap;
+          expect(
+            layout.columns * pitch - layout.gap,
+            closeTo(width - 56, .001),
+          );
+          expect(layout.first, inInclusiveRange(1, layout.columns - 1));
+          expect(layout.width, greaterThan(23));
+          expect(layout.height, greaterThanOrEqualTo(150));
+        }
+        expect(
+          SpineLayout(width, 'compact', 76).columns,
+          greaterThan(SpineLayout(width, 'comfortable', 76).columns),
+        );
+      }
+    });
+
+    test('fits 76 titles into two full rows on a wide desktop', () {
+      final shelf = SpineLayout(1920, 'auto', 76);
+      expect(shelf.columns, greaterThan(36));
+      final laptop = SpineLayout(1272, 'auto', 76);
+      expect(laptop.first + laptop.columns, inInclusiveRange(76, 78));
+      expect(shelf.first + shelf.columns, 76);
+      expect(SpineLayout(1920, 'auto', 3).width, lessThan(50));
     });
   });
 
@@ -109,10 +127,7 @@ void main() {
       expect(idle.dy, rest.dy);
 
       final full = shelfLeanAtHover(rest, 1);
-      expect(
-        full.rotationDeg,
-        closeTo(0.8 * shelfHoverStraighten, 1e-9),
-      );
+      expect(full.rotationDeg, closeTo(0.8 * shelfHoverStraighten, 1e-9));
       expect(full.dy, closeTo(2 - shelfHoverLift, 1e-9));
       expect(shelfHoverLift, greaterThanOrEqualTo(18));
     });

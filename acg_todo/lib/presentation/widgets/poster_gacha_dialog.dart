@@ -1,22 +1,19 @@
-import 'dart:async';
 import 'dart:math';
-import 'dart:ui' as ui;
 
-import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:acg_todo/core/l10n/locale_settings.dart';
-import 'package:acg_todo/core/theme/app_colors.dart';
-import 'package:acg_todo/core/theme/app_typography.dart';
+import 'package:acg_todo/core/theme/poster_ink.dart';
 import 'package:acg_todo/core/utils/item_display.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/domain/services/gacha_rarity.dart';
 import 'package:acg_todo/l10n/app_localizations.dart';
-import 'package:acg_todo/presentation/home/home_hero_pool.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/poster_image_widget.dart';
+import 'cover_gallery.dart';
+import 'poster_print.dart';
 
 /// Pure-fun poster gacha popup. Does not change pin tiers or progress.
 Future<void> showPosterGachaDialog(
@@ -30,7 +27,9 @@ Future<void> showPosterGachaDialog(
     barrierDismissible: true,
     barrierLabel: l10n.gachaCloseBarrier,
     barrierColor: Colors.black.withValues(alpha: 0.68),
-    transitionDuration: const Duration(milliseconds: 220),
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 220),
     pageBuilder: (ctx, a1, a2) {
       return PosterGachaDialog(items: items, onOpenItem: onOpenItem);
     },
@@ -63,92 +62,64 @@ class PosterGachaDialog extends ConsumerStatefulWidget {
   ConsumerState<PosterGachaDialog> createState() => _PosterGachaDialogState();
 }
 
-class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
+class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog>
+    with SingleTickerProviderStateMixin {
   final _rng = Random();
-  late ConfettiController _confetti;
-  Timer? _timer;
-  int _rollStep = 0;
-  bool _rolling = true;
-  Item? _display;
-  Item? _result;
-  GachaRarity? _rarity;
-
-  List<Item> get _pool {
-    final withArt = widget.items
-        .where((i) => i.posterUrl != null && i.posterUrl!.isNotEmpty)
-        .toList();
-    if (withArt.isNotEmpty) return withArt;
-    return List<Item>.from(widget.items);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _confetti = ConfettiController(
-      duration: const Duration(milliseconds: 1800),
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startRoll());
-  }
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1350),
+  );
+  late final _art = widget.items
+      .where((i) => i.posterUrl?.trim().isNotEmpty ?? false)
+      .toList();
+  late final _pool = _art.isEmpty ? widget.items : _art;
+  final _deck = <Item>[];
+  int? _picked;
+  Item? _item;
+  GachaRarity _rarity = GachaRarity.n;
+  bool get _quiet => MediaQuery.disableAnimationsOf(context);
 
   @override
   void dispose() {
-    _timer?.cancel();
-    _confetti.dispose();
+    _turn.dispose();
     super.dispose();
   }
 
-  void _startRoll() {
-    final pool = _pool;
-    if (pool.isEmpty) {
-      setState(() {
-        _rolling = false;
-        _result = null;
-      });
-      return;
+  void _draw(int index) {
+    if (_picked != null || _pool.isEmpty) return;
+    if (_deck.isEmpty) {
+      _deck.addAll(_pool);
+      _deck.shuffle(_rng);
     }
-    _timer?.cancel();
     setState(() {
-      _rolling = true;
-      _result = null;
-      _rarity = null;
-      _rollStep = 0;
-      _display = pool[_rng.nextInt(pool.length)];
+      _picked = index;
+      _item = _deck.removeAt(index % _deck.length);
+      _rarity = rollGachaRarity(_rng);
     });
-    _scheduleNext(pool, 50);
+    if (_quiet) {
+      _turn.value = 1;
+    } else {
+      _turn.forward();
+    }
   }
 
-  void _scheduleNext(List<Item> pool, int delayMs) {
-    _timer = Timer(Duration(milliseconds: delayMs), () {
-      if (!mounted) return;
-      _rollStep++;
-      final nextDelay = (50 + _rollStep * 18).clamp(50, 320);
-      if (_rollStep >= 18) {
-        final result = pool[_rng.nextInt(pool.length)];
-        final rarity = rollGachaRarity(_rng);
-        setState(() {
-          _rolling = false;
-          _display = result;
-          _result = result;
-          _rarity = rarity;
-        });
-        _confetti.play();
-        return;
-      }
-      setState(() => _display = pool[_rng.nextInt(pool.length)]);
-      _scheduleNext(pool, nextDelay);
+  void _again() {
+    _turn.reset();
+    setState(() {
+      _picked = null;
+      _item = null;
     });
   }
 
-  Color get _rarityColor {
-    final r = _rarity;
-    if (r == null) return AppColors.accent;
-    return Color(gachaRarityArgb(r));
+  void _open(Item item) {
+    Navigator.pop(context);
+    widget.onOpenItem(item);
   }
 
   Future<void> _setAsHomeHero(Item item) async {
     await ref.read(goalSettingsStoreProvider).pinHomeHero(item.id);
-    ref.read(dailyGoalTickProvider.notifier).state++;
     if (!mounted) return;
+    ref.read(dailyGoalTickProvider.notifier).state++;
     final l10n = AppLocalizations.of(context);
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -160,291 +131,430 @@ class _PosterGachaDialogState extends ConsumerState<PosterGachaDialog> {
     );
   }
 
+  Widget _actions(
+    AppLocalizations l,
+    Item item,
+    String title,
+    bool compact,
+    Color tint,
+  ) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      if (!compact)
+        Text(
+          _rarity == GachaRarity.ssr
+              ? l.gachaSsrTitle
+              : '${_rarity.label}   ·   ${gachaFlavorL10n(l, _rarity.name)}',
+          style: TextStyle(
+            color: tint,
+            fontSize: 13,
+            letterSpacing: 2,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      if (!compact) const SizedBox(height: 5),
+      Text(
+        title,
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: PosterInk.paper,
+          fontSize: compact ? 15 : 19,
+          fontWeight: FontWeight.bold,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      if (!compact) const SizedBox(height: 12),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: PosterInk.gold,
+                foregroundColor: PosterInk.sky,
+              ),
+              onPressed: _again,
+              icon: const Icon(Icons.autorenew),
+              label: Text(l.gachaAgain),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: PosterInk.paper),
+              onPressed: () => _open(item),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: Text(l.gachaOpenItem),
+            ),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: PosterInk.paper),
+              onPressed: () => _setAsHomeHero(item),
+              icon: const Icon(Icons.push_pin_outlined),
+              label: Text(l.gachaSetHomeHero),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final s2t = ref.watch(goalSettingsStoreProvider).titleSimpToTrad;
-    final shown = _display;
-    final color = shown != null
-        ? AppColors.getTypeColor(shown.type)
-        : AppColors.accent;
-    final title = shown != null
-        ? displayTitle(shown.title, simpToTrad: s2t)
-        : '';
-
-    // Immersive 2:3 stage — reserve enough chrome so action buttons never
-    // sit under the poster (result Wrap can be 1–2 rows ≈ 100–120px).
-    final screen = MediaQuery.sizeOf(context);
-    final pad = MediaQuery.paddingOf(context);
-    // title+subtitle+gaps ≈ 56; gap under card 28; actions 2 rows ≈ 108; bottom 16
-    final chrome = _rolling ? 140.0 : 220.0;
-    final size = gachaPosterSize(
-      screenWidth: screen.width,
-      screenHeight: screen.height,
-      chromeHeight: chrome + pad.vertical,
-    );
-    final cardW = size.width;
-    final cardH = size.height;
-
+    final l = AppLocalizations.of(context);
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final item = _item;
+    final title = item == null
+        ? ''
+        : displayTitle(
+            item.title,
+            simpToTrad: ref.watch(goalSettingsStoreProvider).titleSimpToTrad,
+          );
+    final tint = _rarity == GachaRarity.n
+        ? PosterInk.gold
+        : Color.lerp(Color(gachaRarityArgb(_rarity)), PosterInk.paper, .36)!;
     return Material(
-      color: Colors.transparent,
+      color: PosterInk.sky,
       child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _rolling
-                      ? l10n.gachaRolling
-                      : (_rarity == GachaRarity.ssr
-                            ? l10n.gachaSsrTitle
-                            : l10n.gachaGotIt),
-                  style: AppTypography.title.copyWith(
-                    color: Colors.white,
-                    fontSize: 20,
-                  ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth, h = box.maxHeight;
+            final compact = h < 500;
+            final width = min(235.0, min(w * .268, h * (compact ? .25 : .305)));
+            final bottom = compact
+                ? 88.0
+                : 145.0 +
+                      (MediaQuery.textScalerOf(context).scale(19) - 19).clamp(
+                            0,
+                            40,
+                          ) *
+                          3;
+            final coverW = min(w - 32, max(48.0, (h - bottom - 24) * 2 / 3));
+            final center = Offset(w / 2, h * .5);
+            final result = Rect.fromCenter(
+              center: Offset(w / 2, (h - bottom) / 2 + 6),
+              width: coverW,
+              height: coverW * 1.5,
+            );
+            final gap = width * 1.18;
+            final stage = DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [PosterInk.dusk, PosterInk.sky],
+                  radius: .74,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  _rarity == null
-                      ? l10n.gachaFunOnly
-                      : l10n.gachaRarityLine(
-                          _rarity!.label,
-                          gachaFlavorL10n(l10n, _rarity!.name),
-                        ),
-                  style: AppTypography.micro.copyWith(
-                    color: _rarity == null ? Colors.white70 : _rarityColor,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                // Clip so confetti/shadow cannot paint over the button row.
-                Stack(
+              ),
+              child: const SizedBox.expand(),
+            );
+            return AnimatedBuilder(
+              animation: _turn,
+              // Keep the same image stream during the flip, including data URLs.
+              child: item == null
+                  ? null
+                  : PosterImageWidget(
+                      posterUrl: item.posterUrl,
+                      type: item.type,
+                      fit: BoxFit.contain,
+                    ),
+              builder: (context, poster) {
+                final t = _turn.value;
+                final rise = const Interval(
+                  0,
+                  .68,
+                  curve: Curves.easeInOutCubic,
+                ).transform(t);
+                final flip = const Interval(
+                  .16,
+                  .68,
+                  curve: Curves.easeInOut,
+                ).transform(t);
+                final fade = 1 - const Interval(0, .26).transform(t);
+                final show = const Interval(
+                  .56,
+                  .87,
+                  curve: Curves.easeOut,
+                ).transform(t);
+                final burst = const Interval(.42, 1).transform(t);
+                return Stack(
                   alignment: Alignment.center,
-                  clipBehavior: Clip.hardEdge,
                   children: [
-                    // No scale > 1.0: AnimatedScale used to overflow into buttons.
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                      width: cardW,
-                      height: cardH,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: _result != null ? _rarityColor : Colors.white24,
-                          width: _result != null
-                              ? (1.5 + (_rarity?.weight ?? 1) * 0.7)
-                              : 1,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (_result != null ? _rarityColor : Colors.black)
-                                .withValues(
-                                  alpha: _result != null ? 0.55 : 0.4,
-                                ),
-                            blurRadius: _result != null
-                                ? 20.0 + (_rarity?.weight ?? 1) * 6
-                                : 24,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(11),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (shown != null)
-                              TweenAnimationBuilder<double>(
-                                key: ValueKey(
-                                  'gacha_blur_${shown.id}_$_rolling',
-                                ),
-                                duration: const Duration(milliseconds: 500),
-                                curve: Curves.easeOut,
-                                // Rolling: constant motion blur; reveal: 6→0 收斂。
-                                tween: Tween(begin: 6, end: _rolling ? 4 : 0),
-                                builder: (context, blur, child) {
-                                  if (blur < 0.2) return child!;
-                                  return ImageFiltered(
-                                    imageFilter: ui.ImageFilter.blur(
-                                      sigmaX: blur,
-                                      sigmaY: blur,
+                    Positioned.fill(child: stage),
+                    Positioned.fill(
+                      child: CustomPaint(painter: PosterSky(burst, tint)),
+                    ),
+                    if (_pool.isEmpty)
+                      Text(
+                        l.folderEmptyTitle,
+                        style: const TextStyle(color: PosterInk.paper),
+                      )
+                    else ...[
+                      if (fade > 0)
+                        Positioned(
+                          bottom: h * .5 + width * .84 + min(55.0, h * .064),
+                          child: Opacity(
+                            opacity: fade,
+                            child: Column(
+                              children: [
+                                if (!compact)
+                                  const Text(
+                                    'P O S T E R    ·    O R A C L E',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: PosterInk.gold,
+                                      letterSpacing: 1.6,
                                     ),
-                                    child: child!,
-                                  );
-                                },
-                                child: PosterImageWidget(
-                                  key: ValueKey('gacha_${shown.id}_$_rollStep'),
-                                  posterUrl: shown.posterUrl,
-                                  type: shown.type,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            else
-                              const ColoredBox(color: Color(0xFF2C2416)),
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: 72,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    colors: [
-                                      Colors.transparent,
-                                      Colors.black.withValues(alpha: 0.85),
-                                    ],
                                   ),
+                                if (!compact) const SizedBox(height: 13),
+                                Text(
+                                  zh ? '今夜，翻開哪一張？' : 'Pick a card',
+                                  style: TextStyle(
+                                    fontSize: compact
+                                        ? 19
+                                        : min(w * .065, 33.0),
+                                    color: PosterInk.paper,
+                                    letterSpacing: zh ? 2 : 1,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (fade > 0)
+                        Positioned(
+                          top: h * .5 + width * .92 + min(48.0, h * .054),
+                          child: Opacity(
+                            opacity: fade,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor: PosterInk.gold,
+                                minimumSize: const Size(148, 44),
+                                side: const BorderSide(color: Colors.white24),
+                              ),
+                              onPressed: _picked == null
+                                  ? () => _draw(_rng.nextInt(3))
+                                  : null,
+                              icon: const Icon(Icons.casino_outlined, size: 18),
+                              label: Text(zh ? '交給命運' : 'Surprise me'),
+                            ),
+                          ),
+                        ),
+                      for (final i in [0, 2, 1])
+                        if (i != _picked && fade > 0)
+                          Positioned.fromRect(
+                            rect: Rect.fromCenter(
+                              center:
+                                  center +
+                                  Offset(
+                                    (i - 1) * gap,
+                                    width * (i == 1 ? -.06 : .06),
+                                  ),
+                              width: width,
+                              height: width * 1.6,
+                            ),
+                            child: Opacity(
+                              opacity: fade,
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0.0, end: 1.0),
+                                duration: _quiet
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 540),
+                                curve: Curves.easeOutCubic,
+                                builder: (_, amount, child) =>
+                                    Transform.translate(
+                                      offset: Offset(
+                                        (1 - i) * gap * (1 - amount),
+                                        30 * (1 - amount),
+                                      ),
+                                      child: Transform.rotate(
+                                        angle: (i - 1) * .105 * amount,
+                                        child: child,
+                                      ),
+                                    ),
+                                child: _Choice(
+                                  i,
+                                  quiet: _quiet,
+                                  label: zh
+                                      ? ['月亮', '星環', '太陽'][i]
+                                      : ['Moon', 'Saturn', 'Sun'][i],
+                                  onTap: () => _draw(i),
                                 ),
                               ),
                             ),
-                            if (shown != null && !_rolling)
-                              Positioned(
-                                left: 10,
-                                right: 10,
-                                bottom: 10,
-                                child: Text(
-                                  title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  style: AppTypography.cardTitle.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 14,
+                          ),
+                      if (item != null) ...[
+                        Positioned.fromRect(
+                          key: ValueKey(item.id),
+                          rect: Rect.lerp(
+                            Rect.fromCenter(
+                              center:
+                                  center +
+                                  Offset(
+                                    (_picked! - 1) * gap,
+                                    width * (_picked == 1 ? -.06 : .06),
                                   ),
-                                ),
+                              width: width,
+                              height: width * 1.6,
+                            ),
+                            result,
+                            rise,
+                          )!,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, .00085)
+                              ..rotateZ((_picked! - 1) * .105 * (1 - rise))
+                              ..rotateY(pi * (flip < .5 ? flip : flip - 1)),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: PosterInk.sky,
+                                borderRadius: BorderRadius.circular(8),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: tint.withValues(
+                                      alpha: .18 + .28 * sin(pi * flip),
+                                    ),
+                                    blurRadius: 45,
+                                    spreadRadius: 3,
+                                  ),
+                                ],
                               ),
-                            if (_rarity != null && !_rolling)
-                              Positioned(
-                                top: 10,
-                                right: 10,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: _rarityColor.withValues(alpha: 0.92),
-                                    borderRadius: BorderRadius.circular(8),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: _rarityColor.withValues(
-                                          alpha: 0.5,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Offstage(
+                                    offstage: flip < .5,
+                                    child: Semantics(
+                                      button: true,
+                                      label: title,
+                                      child: GestureDetector(
+                                        onTap: t == 1
+                                            ? () => openCoverGallery(
+                                                context,
+                                                [item],
+                                                item,
+                                                _open,
+                                              )
+                                            : null,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                          child: poster,
                                         ),
-                                        blurRadius: 10,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    child: Text(
-                                      _rarity!.label,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 13,
-                                        letterSpacing: 1,
                                       ),
                                     ),
                                   ),
-                                ),
+                                  if (flip < .5)
+                                    CustomPaint(painter: PosterPrint(_picked!)),
+                                  if (flip >= .5)
+                                    IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                            color: tint,
+                                            width: 1.3,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
-                          ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                        if (show > 0)
+                          Positioned(
+                            top: result.bottom + 4,
+                            left: 12,
+                            right: 12,
+                            height: bottom,
+                            child: IgnorePointer(
+                              ignoring: show < 1,
+                              child: Opacity(
+                                opacity: show,
+                                child: _actions(l, item, title, compact, tint),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
                     Positioned(
-                      top: 0,
-                      child: ConfettiWidget(
-                        confettiController: _confetti,
-                        blastDirectionality: BlastDirectionality.explosive,
-                        shouldLoop: false,
-                        numberOfParticles:
-                            _rarity == GachaRarity.ssr ? 40 : 24,
-                        maxBlastForce: _rarity == GachaRarity.ssr ? 28 : 22,
-                        minBlastForce: 6,
-                        emissionFrequency: 0.06,
-                        gravity: 0.18,
-                        colors: [
-                          color,
-                          _rarityColor,
-                          AppColors.lightNovel,
-                          AppColors.success,
-                          const Color(0xFFE8B86D),
-                        ],
+                      top: 6,
+                      right: 6,
+                      child: IconButton.filled(
+                        onPressed: () => Navigator.pop(context),
+                        tooltip: l.close,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black38,
+                          foregroundColor: PosterInk.paper,
+                        ),
+                        icon: const Icon(Icons.close),
                       ),
                     ),
                   ],
-                ),
-                // Explicit gap: buttons must never crowd the poster.
-                const SizedBox(height: 28),
-                if (_rolling)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: Colors.white70,
-                      ),
-                    ),
-                  )
-                else if (_result != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _startRoll,
-                          icon: const Icon(Icons.casino, size: 18),
-                          label: Text(l10n.gachaAgain),
-                        ),
-                        FilledButton.tonalIcon(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Colors.white24,
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: () {
-                            final item = _result!;
-                            Navigator.of(context).pop();
-                            widget.onOpenItem(item);
-                          },
-                          icon: const Icon(Icons.open_in_new, size: 18),
-                          label: Text(l10n.gachaOpenItem),
-                        ),
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white,
-                          ),
-                          onPressed: () => _setAsHomeHero(_result!),
-                          icon: const Icon(Icons.image_outlined, size: 18),
-                          label: Text(l10n.gachaSetHomeHero),
-                        ),
-                        TextButton(
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.white70,
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                          child: Text(l10n.close),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(l10n.close),
-                  ),
-              ],
-            ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Choice extends StatefulWidget {
+  final int index;
+  final bool quiet;
+  final String label;
+  final VoidCallback onTap;
+  const _Choice(
+    this.index, {
+    required this.quiet,
+    required this.label,
+    required this.onTap,
+  });
+  @override
+  State<_Choice> createState() => _ChoiceState();
+}
+
+class _ChoiceState extends State<_Choice> {
+  bool hover = false, focus = false;
+  @override
+  Widget build(BuildContext context) {
+    final active = hover || focus;
+    return Semantics(
+      label: widget.label,
+      button: true,
+      child: InkWell(
+        onTap: widget.onTap,
+        onHover: (v) => setState(() => hover = v),
+        onFocusChange: (v) => setState(() => focus = v),
+        child: AnimatedContainer(
+          duration: widget.quiet
+              ? Duration.zero
+              : const Duration(milliseconds: 240),
+          curve: Curves.easeOut,
+          transform: Matrix4.translationValues(
+            0,
+            active && !widget.quiet ? -13 : 0,
+            0,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: [
+              BoxShadow(
+                color: active
+                    ? PosterInk.gold.withValues(alpha: .32)
+                    : Colors.black54,
+                blurRadius: active ? 32 : 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: RepaintBoundary(
+            child: CustomPaint(painter: PosterPrint(widget.index)),
           ),
         ),
       ),

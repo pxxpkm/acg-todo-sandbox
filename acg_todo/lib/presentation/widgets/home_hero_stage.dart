@@ -1,4 +1,7 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'cover_gallery.dart';
+import 'poster_image_widget.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -14,13 +17,11 @@ import 'package:acg_todo/core/utils/poster_url.dart';
 import 'package:acg_todo/domain/entities/item.dart';
 import 'package:acg_todo/l10n/app_localizations.dart';
 import 'package:acg_todo/presentation/home/home_hero_pool.dart';
-import 'package:acg_todo/presentation/pages/item_detail/poster_fullscreen_dialog.dart';
 import 'package:acg_todo/presentation/providers/daily_goal_provider.dart';
 import 'package:acg_todo/presentation/providers/notification_providers.dart';
 import 'package:acg_todo/presentation/providers/repository_providers.dart';
 import 'package:acg_todo/presentation/widgets/home_goal_card.dart';
 import 'package:acg_todo/presentation/widgets/home_hero_cover_flow.dart';
-import 'package:acg_todo/presentation/widgets/motion/gloss_sweep.dart';
 import 'package:acg_todo/presentation/widgets/motion/theme_particles.dart';
 import 'package:acg_todo/presentation/widgets/poster_gacha_dialog.dart';
 
@@ -150,23 +151,11 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          isPinned
-              ? l10n.heroUnpinnedDaily
-              : l10n.heroPinnedSnack(item.title),
+          isPinned ? l10n.heroUnpinnedDaily : l10n.heroPinnedSnack(item.title),
         ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(milliseconds: 1200),
       ),
-    );
-  }
-
-  void _openFullscreen(Item item) {
-    final s2t = ref.read(goalSettingsStoreProvider).titleSimpToTrad;
-    showPosterFullscreen(
-      context,
-      posterUrl: item.posterUrl,
-      type: item.type,
-      title: displayTitle(item.title, simpToTrad: s2t),
     );
   }
 
@@ -191,7 +180,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
     );
     // Aggressive centre poster; chrome still sits under the flow.
     final maxFlowH = landscapeWide
-        ? math.min(availH * 0.86, 720.0)
+        ? math.min(availH * 0.74, 720.0)
         : shortPhone
         ? math.min(availH * 0.70, 500.0)
         : math.min(availH * 0.78, 640.0);
@@ -234,13 +223,8 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
       }
     }
 
-    final chromeH = shortPhone ? 108.0 : 120.0;
-    return (
-      w: stageW,
-      flowH: flowH,
-      chromeH: chromeH,
-      totalH: flowH + chromeH,
-    );
+    final chromeH = shortPhone ? 146.0 : 156.0;
+    return (w: stageW, flowH: flowH, chromeH: chromeH, totalH: flowH + chromeH);
   }
 
   @override
@@ -370,8 +354,13 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                 if (mounted) _precacheNeighbors(pool, i);
                               });
                             },
-                            onOpenCenter: widget.onOpenItem,
-                            onLongPressCenter: _openFullscreen,
+                            onOpenCenter: (item) => openCoverGallery(
+                              context,
+                              pool,
+                              item,
+                              widget.onOpenItem,
+                            ),
+                            onLongPressCenter: widget.onOpenItem,
                           ),
                         ),
                         Positioned.fill(
@@ -381,13 +370,6 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                               packId: AppColors.currentPack.id,
                             ),
                           ),
-                        ),
-                        Positioned(
-                          left: size.w * 0.26,
-                          right: size.w * 0.26,
-                          top: 0,
-                          bottom: 0,
-                          child: const IgnorePointer(child: GlossSweep()),
                         ),
                         const Positioned(
                           top: 8,
@@ -452,54 +434,38 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                     height: size.chromeH,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.78),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.08),
-                          ),
-                        ),
+                      child: Center(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                canNav
-                                    ? l10n.coverFlowLabel(
-                                        heroIndex + 1,
-                                        pool.length,
-                                      )
-                                    : l10n.todaysHero,
-                                style: AppTypography.micro.copyWith(
-                                  color: Colors.white54,
-                                  letterSpacing: 0.8,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
                                 title,
-                                maxLines: 1,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTypography.title.copyWith(
-                                  color: Colors.white,
-                                  fontSize: 17,
-                                  height: 1.15,
+                                  color: AppColors.inkPrimary,
+                                  fontSize: maxW < 480 ? 18 : 23,
+                                  height: 1.28,
+                                  letterSpacing: 1,
                                 ),
                               ),
+                              const SizedBox(height: 6),
                               Text(
-                                '${hero.currentUnits}/${hero.totalUnits ?? '?'} ${displayUnitLabel(l10n, hero.unitLabel)}',
+                                '${(heroIndex + 1).toString().padLeft(2, "0")}  /  ${pool.length}      ·      ${hero.currentUnits} / ${hero.totalUnits ?? "?"} ${displayUnitLabel(l10n, hero.unitLabel)}',
                                 style: AppTypography.caption.copyWith(
-                                  color: Colors.white70,
+                                  color: AppColors.inkSecondary,
+                                  letterSpacing: 1.1,
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(height: 10),
                               Row(
                                 children: [
                                   Expanded(
                                     child: _HeroBtn(
-                                      filled: true,
+                                      filled: false,
                                       icon: Icons.casino_outlined,
                                       label: l10n.posterGacha,
                                       onTap: () => showPosterGachaDialog(
@@ -513,8 +479,8 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                   Expanded(
                                     child: _HeroBtn(
                                       filled: false,
-                                      icon: Icons.play_arrow_rounded,
-                                      label: l10n.open,
+                                      icon: Icons.info_outline_rounded,
+                                      label: l10n.details,
                                       onTap: () => widget.onOpenItem(hero),
                                     ),
                                   ),
@@ -537,8 +503,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
                                       icon: Icons.add,
                                       label: l10n.plusOne,
                                       compact: true,
-                                      onTap: () =>
-                                          widget.onIncrement!(hero),
+                                      onTap: () => widget.onIncrement!(hero),
                                     ),
                                   ],
                                 ],
@@ -557,7 +522,43 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
       },
     );
 
-    if (!canNav) return stage;
+    final display = ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ShaderMask(
+                shaderCallback: (bounds) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.white,
+                    Colors.white,
+                    Colors.transparent,
+                  ],
+                  stops: [0, .26, .55, .88],
+                ).createShader(bounds),
+                blendMode: BlendMode.dstIn,
+                child: Opacity(
+                  opacity: .24,
+                  child: ImageFiltered(
+                    imageFilter: ui.ImageFilter.blur(sigmaX: 55, sigmaY: 55),
+                    child: PosterImageWidget(
+                      key: ValueKey(hero.id),
+                      posterUrl: hero.posterUrl,
+                      type: hero.type,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          stage,
+        ],
+      ),
+    );
+    if (!canNav) return display;
 
     return CallbackShortcuts(
       bindings: {
@@ -566,7 +567,7 @@ class _HomeHeroStageState extends ConsumerState<HomeHeroStage> {
         const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
             _step(1, pool, hero),
       },
-      child: Focus(focusNode: _focusNode, autofocus: true, child: stage),
+      child: Focus(focusNode: _focusNode, autofocus: true, child: display),
     );
   }
 }
@@ -625,25 +626,33 @@ class _HeroBtn extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: Colors.white),
+        Icon(icon, size: 18, color: AppColors.inkPrimary),
         if (!compact) ...[
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.inkPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
             ),
           ),
         ] else ...[
           const SizedBox(width: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.inkPrimary,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
             ),
           ),
         ],
@@ -651,14 +660,16 @@ class _HeroBtn extends StatelessWidget {
     );
 
     return Material(
-      color: filled ? AppColors.accent : Colors.white.withValues(alpha: 0.18),
+      color: filled
+          ? AppColors.accent
+          : AppColors.inkPrimary.withValues(alpha: 0.065),
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 10,
+            horizontal: compact ? 7 : 4,
             vertical: 10,
           ),
           child: child,

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'package:acg_todo/core/theme/app_colors.dart';
@@ -38,48 +36,52 @@ class HeroCoverFlowState extends State<HeroCoverFlow> {
   late PageController _page;
   bool _jumping = false;
 
+  // Start away from the first page so both neighbours are visible.
+  int get initial =>
+      widget.pool.length > 1 ? widget.pool.length * 1000 + widget.index : 0;
+
+  PageController controller() => PageController(
+    keepPage: false,
+    initialPage: initial,
+    viewportFraction: widget.viewportFraction.clamp(.55, .88),
+  );
+
   @override
   void initState() {
     super.initState();
-    _page = PageController(
-      initialPage: widget.index.clamp(0, math.max(0, widget.pool.length - 1)),
-      viewportFraction: widget.viewportFraction.clamp(0.55, 0.88),
-    );
+    _page = controller();
   }
 
   @override
   void didUpdateWidget(covariant HeroCoverFlow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.viewportFraction != widget.viewportFraction) {
-      final page = _page.hasClients
-          ? (_page.page ?? widget.index.toDouble())
-          : widget.index.toDouble();
+    if (oldWidget.viewportFraction != widget.viewportFraction ||
+        oldWidget.pool.length != widget.pool.length) {
       _page.dispose();
-      _page = PageController(
-        initialPage: page.round().clamp(0, math.max(0, widget.pool.length - 1)),
-        viewportFraction: widget.viewportFraction.clamp(0.55, 0.88),
-      );
+      _page = controller();
+      _jumping = false;
+      return;
     }
-    if (widget.pool.isEmpty) return;
-    final target = widget.index.clamp(0, widget.pool.length - 1);
-    if (oldWidget.index != widget.index && _page.hasClients && !_jumping) {
-      _jumping = true;
-      final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-      if (reduce) {
-        _page.jumpToPage(target);
-        _jumping = false;
-      } else {
-        _page
-            .animateToPage(
-              target,
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeOutCubic,
-            )
-            .whenComplete(() {
-              if (mounted) _jumping = false;
-            });
-      }
+    final n = widget.pool.length;
+    if (n < 2 || oldWidget.index == widget.index || !_page.hasClients) return;
+    final current = (_page.page ?? initial.toDouble()).round();
+    final forward = (widget.index - current) % n;
+    if (forward == 0) return;
+    final target = current + (forward > n / 2 ? forward - n : forward);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _page.jumpToPage(target);
+      return;
     }
+    _jumping = true;
+    _page
+        .animateToPage(
+          target,
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+        )
+        .whenComplete(() {
+          if (mounted) _jumping = false;
+        });
   }
 
   @override
@@ -90,7 +92,8 @@ class HeroCoverFlowState extends State<HeroCoverFlow> {
 
   void _onPageChanged(int i) {
     if (_jumping) return;
-    if (i != widget.index) widget.onIndexChanged(i);
+    final idx = i % widget.pool.length;
+    if (idx != widget.index) widget.onIndexChanged(idx);
   }
 
   @override
@@ -102,7 +105,7 @@ class HeroCoverFlowState extends State<HeroCoverFlow> {
 
     return PageView.builder(
       controller: _page,
-      itemCount: n,
+      itemCount: n == 1 ? 1 : null,
       clipBehavior: Clip.none,
       padEnds: true,
       onPageChanged: _onPageChanged,
@@ -110,16 +113,16 @@ class HeroCoverFlowState extends State<HeroCoverFlow> {
           ? const NeverScrollableScrollPhysics()
           : const BouncingScrollPhysics(),
       itemBuilder: (context, i) {
-        final item = widget.pool[i];
+        final item = widget.pool[i % n];
         return AnimatedBuilder(
           animation: _page,
           builder: (context, child) {
             double delta = 0;
             if (_page.hasClients && _page.position.haveDimensions) {
-              final page = _page.page ?? widget.index.toDouble();
+              final page = _page.page ?? initial.toDouble();
               delta = page - i;
             } else {
-              delta = (widget.index - i).toDouble();
+              delta = (initial - i).toDouble();
             }
             return _CoverCard(
               item: item,
@@ -129,8 +132,8 @@ class HeroCoverFlowState extends State<HeroCoverFlow> {
               onTap: () {
                 if (delta.abs() < 0.45) {
                   widget.onOpenCenter(item);
-                } else if (i != widget.index) {
-                  widget.onIndexChanged(i);
+                } else if (i % n != widget.index) {
+                  widget.onIndexChanged(i % n);
                 }
               },
               onLongPress: delta.abs() < 0.45
@@ -237,8 +240,9 @@ class _CoverCard extends StatelessWidget {
                     ),
                   if (!reduceMotion && abs > 0.2)
                     Align(
-                      alignment:
-                          d < 0 ? Alignment.centerLeft : Alignment.centerRight,
+                      alignment: d < 0
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
                       child: Container(
                         width: 4,
                         decoration: BoxDecoration(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:acg_todo/presentation/widgets/cover_gallery.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -682,6 +683,13 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     // Library shows all filtered items (pins included; board lives on dashboard).
     final gridItems = filtered;
     final allTags = ref.read(itemsRepositoryProvider).allTags();
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final densityLabels = {
+      'auto': zh ? '自動排滿' : 'Auto fit',
+      'large': zh ? '寬鬆' : 'Spacious',
+      'comfortable': zh ? '標準' : 'Standard',
+      'compact': zh ? '緊湊' : 'Compact',
+    };
 
     final safeFocus = _focusIndex >= gridItems.length
         ? (gridItems.isEmpty ? -1 : gridItems.length - 1)
@@ -829,6 +837,42 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                               ref.read(dailyGoalTickProvider.notifier).state++;
                               setState(() {});
                             },
+                          ),
+                        if (store.libraryViewMode == 'shelf' &&
+                            store.libraryShelfStyle == 'spine')
+                          PopupMenuButton<String>(
+                            tooltip: zh ? '書櫃緊湊度' : 'Shelf density',
+                            color: AppColors.paperElevated,
+                            position: PopupMenuPosition.under,
+                            onSelected: (value) async {
+                              await store.setSpineDensity(value);
+                              if (mounted) setState(() {});
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem<String>(
+                                enabled: false,
+                                height: 34,
+                                child: Text(zh ? '書櫃緊湊度' : 'Shelf density',
+                                    style: TextStyle(fontSize: 12, color: AppColors.inkMuted)),
+                              ),
+                              for (final entry in densityLabels.entries)
+                                CheckedPopupMenuItem<String>(
+                                  value: entry.key,
+                                  checked: entry.key == store.spineDensity,
+                                  child: Text(entry.value),
+                                ),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                              child: Row(children: [
+                                Icon(Icons.tune, size: 20, color: AppColors.inkSecondary),
+                                if (MediaQuery.sizeOf(context).width >= 600) ...[
+                                  const SizedBox(width: 6),
+                                  Text(densityLabels[store.spineDensity]!,
+                                      style: TextStyle(color: AppColors.inkSecondary, fontSize: 14)),
+                                ],
+                              ]),
+                            ),
                           ),
                         PopupMenuButton<String>(
                           tooltip: l10n.more,
@@ -1156,17 +1200,19 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     // always ran first, so wall/shelf + spine/face icons appeared to do nothing.
     if (store.libraryViewMode == 'shelf' && !_selectionMode) {
       if (filtered.isEmpty) return _emptyState();
-      final density = store.homeGridDensity;
       final style = store.libraryShelfStyle;
+      final density = style == 'spine' ? store.spineDensity : store.homeGridDensity;
       return LibraryBookshelf(
-        key: ValueKey('shelf_$style'),
+        onShelfDetails: (item) => context.push('/item/${item.id}'),
+        key: ValueKey('shelf_${style}_$density'),
         items: filtered,
         density: density,
         shelfStyle: style,
         imageFit: _posterFit,
         focusedItemId: focusedItemId,
         titleSimpToTrad: store.titleSimpToTrad,
-        onOpenItem: (item) => context.push('/item/${item.id}'),
+        onOpenItem: (item) => openCoverGallery(context, filtered, item,
+          (selected) => context.push('/item/${selected.id}')),
         onIncrement: _onIncrement,
         onMenu: _showItemMenu,
         onReorder: (o, n) => _onShelfReorder(o, n, filtered),

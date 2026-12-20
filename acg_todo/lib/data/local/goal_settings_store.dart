@@ -28,6 +28,9 @@ class GoalSettingsStore {
   static const _libraryViewKey = 'library_view_mode';
 
   /// Shelf style when view is shelf: spine (default) | face
+  static const _densityKey = 'library_spine_density';
+  static const spineDensities = ['auto', 'large', 'comfortable', 'compact'];
+
   static const _libraryShelfStyleKey = 'library_shelf_style';
 
   /// Fun ambient particles on home hero (default on).
@@ -114,6 +117,7 @@ class GoalSettingsStore {
       _putLocal(_homeHeroItemIdKey, u['home_hero_item_id']);
       _putLocal(_posterFitKey, u['poster_image_fit']);
       _putLocal(_libraryViewKey, u['library_view_mode']);
+      _putLocal(_densityKey, u[_densityKey]);
       _putLocal(_libraryShelfStyleKey, u['library_shelf_style']);
       _putLocal(_funParticlesKey, u['fun_particles']);
       _putLocal(_funModeKey, u['fun_mode']);
@@ -332,6 +336,15 @@ class GoalSettingsStore {
   Future<void> setLibraryShelfStyle(String style) async {
     if (style != 'spine' && style != 'face') return;
     await _kv.put(_libraryShelfStyleKey, style);
+  }
+
+  String get spineDensity {
+    final value = _kv.get(_densityKey);
+    return value is String && spineDensities.contains(value) ? value : 'auto';
+  }
+
+  Future<void> setSpineDensity(String value) async {
+    if (spineDensities.contains(value)) await _kv.put(_densityKey, value);
   }
 
   /// Ambient fun particles on Home Hero (default **true**).
@@ -630,6 +643,7 @@ class GoalSettingsStore {
         'poster_image_fit': posterImageFit,
         'library_view_mode': libraryViewMode,
         'library_shelf_style': libraryShelfStyle,
+        _densityKey: spineDensity,
         'fun_particles': funParticles,
         'fun_mode': funMode,
         'last_backup_at': lastBackupAtIso ?? '',
@@ -727,6 +741,8 @@ class GoalSettingsStore {
       if (fit is String) await setPosterImageFit(fit);
       final viewMode = u['library_view_mode'];
       if (viewMode is String) await setLibraryViewMode(viewMode);
+      final density = u[_densityKey];
+      if (density is String) await setSpineDensity(density);
       final shelfStyle = u['library_shelf_style'];
       if (shelfStyle is String) await setLibraryShelfStyle(shelfStyle);
       if (u['fun_particles'] is bool) {
